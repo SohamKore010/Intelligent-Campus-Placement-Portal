@@ -1,21 +1,28 @@
-const verifyToken = () => {
-  return async (req, res, next) => {
-    try {
-      const authHeader = req.headers.authorization;
-      if (!authHeader?.startsWith("Bearer ")) {
-        return res.status(401).json({
-          message: "No authorization token provided",
-        });
-      }
-      next();
-    } catch (error) {
-      console.error(error);
-      return res.status(500).json({
-        message: "Error verifying token",
-        error: error.message,
-      });
-    }
-  };
-};
+const jwt = require("jsonwebtoken");
+const { Student } = require("../models/Student");
+const staff = require("./Shared/verifyTokenAndRoleAll")();
+const managers = require("./Shared/verifyToken")();
 
-module.exports = verifyToken;
+module.exports = () => async (req, res, next) => {
+  if (req.method !== "GET") return managers(req, res, next);
+  try {
+    const header = req.get("Authorization");
+    if (!header?.startsWith("Bearer ")) return res.sendStatus(401);
+    const { id, role } = jwt.verify(header.slice(7), process.env.JWT_SECRET);
+    if (role === "Student") {
+      const student = await Student.exists({
+        _id: id, "academic.university": req.params.id,
+        "auth.isDeactivated": false, "auth.status": "active",
+      });
+      if (!student) return res.sendStatus(403);
+      req.userType = role;
+      return next();
+    }
+    return staff(req, res, () => {
+      if (req.user.university && String(req.user.university) !== req.params.id) return res.sendStatus(403);
+      next();
+    });
+  } catch {
+    return res.sendStatus(401);
+  }
+};

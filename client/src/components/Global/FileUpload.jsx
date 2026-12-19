@@ -194,9 +194,9 @@ const FileUpload = ({
 
     if (!documentUrl && initialUrl) {
       documentUrl = initialUrl;
-      var filename = initialUrl.split("/").pop();
-      var fileExtension = filename.split(".").pop();
-      if (fileExtension === "jpg") {
+      const filename = initialUrl.split("?")[0].split("/").pop();
+      const fileExtension = filename.split(".").pop().toLowerCase();
+      if (["jpg", "jpeg", "png"].includes(fileExtension)) {
         previewData = { type: "image", url: initialUrl };
       } else if (fileExtension === "pdf") {
         previewData = { type: "pdf", name: filename };

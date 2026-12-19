@@ -14,7 +14,7 @@ const verifyTokenAndRole = async (req, res, next) => {
     }
 
     const student = await Student.findById(decoded.id);
-    if (!student) {
+    if (!student || student.auth.status !== "active" || student.auth.isDeactivated) {
       return res.status(401).json({ error: "Student not found" });
     }
 

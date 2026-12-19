@@ -1,8 +1,7 @@
 const University = require("../../models/University");
 const { Student } = require("../../models/Student");
 const Faculty = require("../../models/Faculty");
-const { uploadToS3 } = require("../../services/fileUpload");
-const { S3_PATHS } = require("../../config/s3Config");
+const { uploadLogo, removeLogo } = require("../../services/storage");
 const mongoose = require("mongoose");
 
 exports.getFacultyCompanies = async (req, res) => {
@@ -36,6 +35,7 @@ exports.getFacultyCompanies = async (req, res) => {
 };
 
 exports.addCompany = async (req, res) => {
+  let logoUrl;
   try {
     const facultyId = req.faculty._id;
     const university = await University.findOne({ faculties: facultyId });
@@ -64,11 +64,10 @@ exports.addCompany = async (req, res) => {
         .json({ message: "Invalid or missing required fields" });
     }
 
-    let logoUrl;
     try {
-      logoUrl = await uploadToS3(req.file, S3_PATHS.COMPANY.LOGO);
+      logoUrl = await uploadLogo("companies", req.file);
     } catch (error) {
-      console.error("S3 upload error:", error);
+      console.error("Logo upload error:", error);
       return res.status(500).json({ message: "Error uploading logo" });
     }
 
@@ -91,7 +90,7 @@ exports.addCompany = async (req, res) => {
       placement: newPlacement,
     });
   } catch (error) {
-    console.error("Error adding company:", error);
+    if (logoUrl) await removeLogo(logoUrl);
     res.status(500).json({
       message: "Server error while adding company",
       error: error.message,
@@ -436,7 +435,7 @@ exports.updateCompanyPlacement = async (req, res) => {
       }
 
       for (const studentId of removedStudents) {
-        const student = await Student.findById(studentId).session(session);
+        const student = await Student.findOne({ _id: studentId, "academic.university": university._id }).session(session);
         if (student) {
           student.placement.offers = student.placement.offers.filter(
             (offer) => offer.company !== companyPlacement.company.name
@@ -466,9 +465,10 @@ exports.updateCompanyPlacement = async (req, res) => {
             });
           }
 
-          const student = await Student.findById(newStudent.studentId).session(
-            session
-          );
+          const student = await Student.findOne({
+            _id: newStudent.studentId, "academic.university": university._id,
+          }).session(session);
+          if (!student) throw new Error("Student unavailable for this university");
           if (student) {
             const offerExists = student.placement.offers.some(
               (offer) =>
@@ -529,6 +529,7 @@ exports.addCompanyRole = async (req, res) => {
     }
 
     const university = await University.findOne({
+      _id: req.faculty.university,
       "placement._id": companyId,
     });
 

@@ -49,9 +49,6 @@ exports.addFacultyData = async (req, res) => {
     university.faculties.push(newFaculty._id);
     await university.save({ session });
 
-    // Send email
-    await sendFacultyAccountCreationMail(email, defaultPassword, name);
-
     // Create audit log
     const performerId = req.user._id;
     await createAuditLog({
@@ -72,10 +69,11 @@ exports.addFacultyData = async (req, res) => {
 
     // Commit transaction
     await session.commitTransaction();
+    const emailSent = await sendFacultyAccountCreationMail(email, defaultPassword, name);
 
     res
       .status(201)
-      .json({ success: true, message: "Faculty added successfully" });
+      .json({ success: true, emailSent, message: "Faculty added successfully" });
   } catch (error) {
     await session.abortTransaction();
     console.error(error);

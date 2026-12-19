@@ -21,7 +21,7 @@ exports.login = async (req, res) => {
 
     const token = jwt.sign(
       { id: findAdmin._id, email: findAdmin.email, role: findAdmin.role },
-      process.env.JWT_SECRET
+      process.env.JWT_SECRET, { expiresIn: "1d" }
     );
 
     await findAdmin.addLoginTimestamp();

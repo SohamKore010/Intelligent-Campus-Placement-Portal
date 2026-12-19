@@ -8,7 +8,7 @@ const studentController = require("../../controller/faculty/studentController");
 const companyController = require("../../controller/faculty/companyController");
 const analyticsController = require("../../controller/faculty/analyticsController");
 const notificationController = require("../../controller/faculty/notificationController");
-const { upload } = require("../../middleware/fileUpload");
+const { upload, validateUploads } = require("../../middleware/fileUpload");
 
 router.post("/login", facultyController.login);
 router.get("/dashboard", verifyTokenAndRole(), dashboardController.dashboard);
@@ -38,6 +38,7 @@ router.post(
   "/companies",
   verifyTokenAndRole(),
   upload.single("companyLogo"),
+  validateUploads,
   companyController.addCompany
 );
 

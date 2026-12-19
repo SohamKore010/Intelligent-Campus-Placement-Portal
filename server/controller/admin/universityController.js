@@ -2,9 +2,7 @@
 const mongoose = require("mongoose");
 const University = require("../../models/University");
 const Faculty = require("../../models/Faculty");
-const { uploadToS3 } = require("../../services/fileUpload");
-const { S3_PATHS } = require("../../config/s3Config");
-const { deleteFromS3 } = require("../../services/fileDelete");
+const { uploadLogo, removeLogo } = require("../../services/storage");
 const { sendUniversityCreationMail } = require("../../services/emailService");
 const { generateRandomPassword } = require("../../services/randomPassword");
 
@@ -27,21 +25,22 @@ exports.universityData = async (req, res) => {
 exports.addUniversityData = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
+  let logoUrl;
 
   try {
     const { name, address, website, email, head } = req.body;
 
     const headData = typeof head === "string" ? JSON.parse(head) : head;
-    parsedHead = head ? JSON.parse(head) : null;
+
 
     if (
       !name ||
       !address ||
       !website ||
       !email ||
-      !parsedHead.name ||
-      !parsedHead.email ||
-      !parsedHead.phone
+      !headData?.name ||
+      !headData?.email ||
+      !headData?.phone
     ) {
       throw new Error("All fields are required");
     }
@@ -56,9 +55,8 @@ exports.addUniversityData = async (req, res) => {
       throw new Error("Faculty with this email already exists");
     }
 
-    let logoUrl = null;
     if (req.file) {
-      logoUrl = await uploadToS3(req.file, S3_PATHS.UNIVERSITY.LOGO);
+      logoUrl = await uploadLogo("universities", req.file);
     } else {
       throw new Error("University logo is required");
     }
@@ -93,7 +91,7 @@ exports.addUniversityData = async (req, res) => {
     await session.commitTransaction();
 
     // Send email notification to the university head
-    await sendUniversityCreationMail(
+    const emailSent = await sendUniversityCreationMail(
       headData.email,
       name, // University name
       defaultPassword // Faculty default password
@@ -101,6 +99,7 @@ exports.addUniversityData = async (req, res) => {
 
     res.status(201).json({
       success: true,
+      emailSent,
       message: "University and faculty head added successfully",
       data: {
         university: savedUniversity,
@@ -108,7 +107,8 @@ exports.addUniversityData = async (req, res) => {
       },
     });
   } catch (error) {
-    await session.abortTransaction();
+    if (session.inTransaction()) await session.abortTransaction();
+    if (logoUrl) await removeLogo(logoUrl);
 
     console.error("Error in addUniversityData:", error);
 
@@ -137,16 +137,6 @@ exports.deleteUniversity = async (req, res) => {
       });
     }
 
-    // Delete university logo from S3
-    if (university.logo) {
-      try {
-        await deleteFromS3(university.logo);
-      } catch (s3Error) {
-        console.error("Error deleting logo from S3:", s3Error);
-        // You could decide whether to proceed or fail here
-      }
-    }
-
     // Delete all faculty members associated with the university
     const deletedFaculty = await Faculty.deleteMany(
       { university: id },
@@ -159,6 +149,7 @@ exports.deleteUniversity = async (req, res) => {
     });
 
     await session.commitTransaction();
+    await removeLogo(university.logo);
 
     res.status(200).json({
       success: true,

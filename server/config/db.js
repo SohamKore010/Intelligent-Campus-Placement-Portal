@@ -1,24 +1,6 @@
 const mongoose = require("mongoose");
-const {initializeIndexes}=require("../models/Student")
 
-require("dotenv").config();
-
-const connectDB = async () => {
-  try {
-    await mongoose.connect(
-      process.env.MONGO_URL,
-      {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
-      }
-    );
-    console.log(`MongoDB successfully connected`);
-
-    await initializeIndexes();
-  } catch (error) {
-    console.error("MongoDB connection error:", error);
-    process.exit(1);
-  }
+exports.connectDB = async () => {
+  await mongoose.connect(process.env.MONGO_URL, { serverSelectionTimeoutMS: 15000 });
+  await Promise.all(Object.values(mongoose.models).map(model => model.init()));
 };
-
-module.exports = { connectDB };

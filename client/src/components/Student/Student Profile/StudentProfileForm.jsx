@@ -149,7 +149,6 @@ const StudentProfileForm = () => {
   const profileUpdateMutation = useMutation({
     mutationFn: updateStudentProfile,
     onSuccess: (data) => {
-      console.log(data);
       dispatch(
         setTokenAndRole({
           isProfileComplete: true,

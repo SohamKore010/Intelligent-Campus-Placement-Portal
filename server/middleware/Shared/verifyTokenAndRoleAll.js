@@ -41,7 +41,7 @@ const verifyTokenAndRoleAll = () => {
         };
       } else if (role === "Head" || role === "Coordinator") {
         user = await Faculty.findById(id);
-        if (!user) {
+        if (!user || user.status !== "active" || user.isAccountDeactivated || user.role !== role) {
           return res.status(401).json({
             success: false,
             message: "Faculty not found",

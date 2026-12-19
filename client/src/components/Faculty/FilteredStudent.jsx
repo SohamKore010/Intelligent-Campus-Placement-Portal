@@ -922,7 +922,7 @@ const FilteredStudents = () => {
                   disabled={predictMutation.isPending} 
                   className="px-5 py-2 bg-indigo-600 text-white rounded-lg font-medium shadow-md hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  {predictMutation.isPending ? "Predicting..." : "Update & Predict"}
+                  {predictMutation.isPending ? "Predicting… The first request may take a minute." : "Update & Predict"}
                 </button>
               )}
             </div>

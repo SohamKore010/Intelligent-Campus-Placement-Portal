@@ -1,9 +1,9 @@
-const axios = require("axios");
+const { predict } = require("../../services/prediction");
 const { Student } = require("../../models/Student");
 
 const predictPlacement = async (req, res) => {
   try {
-    const studentId = req.userId; // From verifyTokenAndRole middleware
+    const studentId = req.student._id;
     
     // Get payload data from request, or fallback to database if possible
     const {
@@ -40,19 +40,7 @@ const predictPlacement = async (req, res) => {
       skills: finalSkills
     };
 
-    // Call Python FastAPI
-    // Ensure the FastAPI server is running on port 8000
-    const pythonApiUrl = process.env.ML_API_URL || "http://127.0.0.1:8000/predict";
-    const response = await axios.post(pythonApiUrl, payload);
-    const predictionResult = response.data;
-
-    // Update the student document
-    const newPredictionData = {
-      ...payload,
-      placed: predictionResult.placed,
-      company: predictionResult.company,
-      salary: predictionResult.salary || null
-    };
+    const newPredictionData = await predict(payload);
 
     student.predictions = newPredictionData;
     await student.save();
@@ -61,15 +49,14 @@ const predictPlacement = async (req, res) => {
       success: true,
       message: "Prediction successful and saved.",
       prediction: newPredictionData,
-      probability: predictionResult.probability
+      probability: newPredictionData.placement_probability
     });
 
   } catch (error) {
     console.error("Error in AI prediction:", error.message);
     res.status(500).json({ 
       success: false, 
-      message: "Failed to generate prediction.", 
-      error: error.response?.data || error.message 
+      message: "Failed to generate prediction. Please retry in a minute."
     });
   }
 };

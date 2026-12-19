@@ -1,10 +1,15 @@
-from fastapi import FastAPI, HTTPException
+import os
+import secrets
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional
 import pandas as pd
 import joblib
 
 app = FastAPI(title="Placement Prediction API")
+api_secret = os.environ["ML_API_SECRET"]
+if not api_secret:
+    raise RuntimeError("Missing ML_API_SECRET")
 
 # Load model globally
 MODEL_PATH = "placement_model_xgb.joblib"
@@ -12,8 +17,7 @@ try:
     model = joblib.load(MODEL_PATH)
     print("✅ Model loaded successfully.")
 except Exception as e:
-    model = None
-    print(f"❌ Error loading model: {e}")
+    raise RuntimeError("Model could not be loaded") from e
 
 # Dynamically load company profiles from dataset
 company_profiles = {}
@@ -44,9 +48,12 @@ try:
             "tech": avg_tech,
             "tier": tier
         }
+    if not company_profiles:
+        raise ValueError("Missing companies")
+    del df, placed_df, comp_data, all_skills
     print(f"✅ Loaded profiles for {len(company_profiles)} companies from dataset.")
 except Exception as e:
-    print(f"❌ Error loading company profiles: {e}")
+    raise RuntimeError("Company profiles could not be loaded") from e
 
 class StudentData(BaseModel):
     student_id: str
@@ -67,10 +74,15 @@ class PredictionResponse(BaseModel):
     company_probabilities: dict
     salary: Optional[float] = None
 
+@app.get("/health")
+def health():
+    return {"ready": True}
+
+
 @app.post("/predict", response_model=PredictionResponse)
-def predict_placement(student: StudentData):
-    if model is None:
-        raise HTTPException(status_code=500, detail="Model not loaded")
+def predict_placement(student: StudentData, x_ml_secret: str = Header(default="")):
+    if not secrets.compare_digest(x_ml_secret, api_secret):
+        raise HTTPException(status_code=401, detail="Unauthorized")
 
     # Format data for prediction (matches training dataset columns)
     X = pd.DataFrame([{

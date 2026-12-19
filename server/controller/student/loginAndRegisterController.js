@@ -1,59 +1,42 @@
 const { Student } = require("../../models/Student");
 const University = require("../../models/University");
-const { generateOTP } = require("../../services/otpService");
-const {
-  encryptData,
-  decryptData,
-} = require("../../services/encryptionService");
-const { sendOTPMail } = require("../../services/emailService");
-
+const { issueCode, verifyCode, consumeProof } = require("../../services/otpService");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 
+function normalizeEmail(value) {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
 exports.getMailOtP = async (req, res) => {
+  const email = normalizeEmail(req.body.email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ message: "Invalid email" });
+  }
   try {
-    const { email } = req.body;
-
-    const student = await Student.findOne({ "personal.collegeEmail": email });
-    if (student) {
-      return res.status(400).json({ message: "Student already exists" });
+    if (await Student.exists({ "personal.collegeEmail": email })) {
+      return res.status(409).json({ message: "Student already registered" });
     }
-
-    const otp = generateOTP();
-    const { iv, encryptedData: encryptedOTP } = encryptData(otp);
-
-    res
-      .status(200)
-      .json({ message: "OTP sent to your email", encryptedOTP, iv });
-
-    await sendOTPMail(email, otp);
-  } catch (error) {
-    console.error(error);
-    res.status(500).send({ message: "Error creating profile" });
+    if (!(await issueCode(email))) {
+      return res.status(429).json({ message: "Wait two minutes before requesting another code." });
+    }
+    res.json({ message: "OTP sent to your email" });
+  } catch {
+    res.status(503).json({ message: "Unable to send verification email." });
   }
 };
 
 exports.verifyMailOtp = async (req, res) => {
   try {
-    const { otp, encryptedOTP, iv } = req.body;
-    if (!encryptedOTP || !iv) {
-      return res.status(400).json({ message: "Error during OTP verification" });
-    }
-
-    const decryptedOTP = decryptData(encryptedOTP, iv);
-
-    if (otp !== decryptedOTP) {
-      return res.status(401).json({ message: "Invalid OTP" });
-    }
-    res.status(200).json({ message: "OTP verified successfully" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).send({ message: "Error verifying OTP" });
+    const email = normalizeEmail(req.body.email);
+    const verificationToken = await verifyCode(email, String(req.body.otp || ""));
+    if (!verificationToken) return res.status(401).json({ message: "Invalid or expired OTP" });
+    res.json({ verificationToken });
+  } catch {
+    res.status(503).json({ message: "Unable to verify OTP" });
   }
 };
-
-
 
 exports.createStudentAccount = async (req, res) => {
   const session = await mongoose.startSession();
@@ -69,7 +52,11 @@ exports.createStudentAccount = async (req, res) => {
       rollNumber,
     } = req.body;
 
-    // Enhanced input validation
+    if (!(await consumeProof(normalizeEmail(email), req.body.verificationToken, session))) {
+      await session.abortTransaction();
+      return res.status(403).json({ message: "Please verify your email again." });
+    }
+
     if (!email || !email.trim()) {
       throw new Error("Email is required");
     }

@@ -130,8 +130,7 @@ const StudentRegistrationForm = () => {
   
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [encryptedOTP, setEncryptedOTP] = useState("");
-  const [iv, setIv] = useState("");
+  const [verificationToken, setVerificationToken] = useState("");
   const [passwordStrength, setPasswordStrength] = useState({
     length: false,
     uppercase: false,
@@ -183,6 +182,7 @@ const StudentRegistrationForm = () => {
       if (remainingTime > 0) {
         setOtpSent(true);
         setOtpTimer(remainingTime);
+        setOtpVerificationMode("email");
       } else {
         localStorage.removeItem("otpTimerEnd");
       }
@@ -256,8 +256,7 @@ const StudentRegistrationForm = () => {
     setOtpSent(false);
     setOtpTimer(0);
     setOtpVerificationMode(null);
-    setEncryptedOTP("");
-    setIv("");
+    localStorage.removeItem("otpTimerEnd");
   };
 
   const sendEmailOtpMutation = useMutation({
@@ -278,9 +277,7 @@ const StudentRegistrationForm = () => {
 
       return response.json();
     },
-    onSuccess: (data) => {
-      setEncryptedOTP(data.encryptedOTP);
-      setIv(data.iv);
+    onSuccess: () => {
       setOtpSent(true);
       setOtpTimer(120);
       setOtpVerificationMode("email");
@@ -301,8 +298,7 @@ const StudentRegistrationForm = () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             otp: data.otp,
-            encryptedOTP,
-            iv,
+            email: watch("email"),
           }),
         }
       );
@@ -314,16 +310,17 @@ const StudentRegistrationForm = () => {
 
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: ({ verificationToken }) => {
+      setVerificationToken(verificationToken);
       setEmailVerified(true);
       resetOtpStates();
     },
     onError: (error) => {
-      setError("otp", {
+      setError("emailOtp", {
         type: "manual",
         message: error.message,
       });
-      resetOtpStates();
+      toast.error(error.message);
     },
   });
 
@@ -337,8 +334,8 @@ const StudentRegistrationForm = () => {
         phoneNumber: data.phoneNumber,
         password: data.password,
         universityId: data.university.value,
+        verificationToken,
       };
-      console.log(requestBody)
 
       try {
         const response = await fetch(
@@ -368,6 +365,10 @@ const StudentRegistrationForm = () => {
         }
 
         if (!response.ok) {
+          if (response.status === 403) {
+            setEmailVerified(false);
+            setVerificationToken("");
+          }
           throw new Error(responseData.message || "Registration failed");
         }
 
@@ -383,7 +384,7 @@ const StudentRegistrationForm = () => {
     },
     onSuccess: () => {
       toast.success("Registration successful!");
-      navigate("/login");
+      navigate("/login/student");
     },
     onError: (error) => {
       console.error("Registration Error:", error);

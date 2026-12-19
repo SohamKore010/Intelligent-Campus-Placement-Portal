@@ -412,6 +412,11 @@ const StudentProfile = () => {
               {student.academic.degreeProgram} • {student.academic.branch} • {student.academic.section}
             </p>
             <div className="flex justify-center md:justify-start space-x-4">
+              {student.social.resume && (
+                <a href={student.social.resume} target="_blank" rel="noopener noreferrer">
+                  View résumé
+                </a>
+              )}
               {student.social.linkedin && (
                 <motion.a
                   whileHover={{ scale: 1.1 }}

@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { upload } = require("../../middleware/fileUpload");
+const { upload, validateUploads } = require("../../middleware/fileUpload");
 const loginAndRegisterController = require("../../controller/student/loginAndRegisterController");
 const dashboardController = require("../../controller/student/dashboardController");
 const profileController = require("../../controller/student/profileController");
@@ -32,6 +32,7 @@ router.put(
     { name: "panDocument", maxCount: 1 },
     { name: "resume", maxCount: 1 },
   ]),
+  validateUploads,
   profileController.updateStudentProfile
 );
 

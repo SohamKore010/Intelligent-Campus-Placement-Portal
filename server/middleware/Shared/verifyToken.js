@@ -41,7 +41,7 @@ const verifyToken = () => {
         };
       } else if (role === "Head") {
         user = await Faculty.findById(id);
-        if (!user) {
+        if (!user || user.status !== "active" || user.isAccountDeactivated || user.role !== role) {
           return res.status(401).json({
             success: false,
             message: "Faculty not found",
@@ -56,6 +56,20 @@ const verifyToken = () => {
 
       req.userType = role;
 
+      if (role === "Head") {
+        const { id } = req.params;
+        const universityId = String(user.university);
+        if (req.path.startsWith("/university/") && id !== universityId) {
+          return res.sendStatus(403);
+        }
+        if (req.path.startsWith("/faculty")) {
+          if (id) {
+            if (!(await Faculty.exists({ _id: id, university: user.university }))) return res.sendStatus(403);
+          } else if (req.body.universityId !== universityId) {
+            return res.sendStatus(403);
+          }
+        }
+      }
       next();
     } catch (error) {
       console.error("Auth error:", error);

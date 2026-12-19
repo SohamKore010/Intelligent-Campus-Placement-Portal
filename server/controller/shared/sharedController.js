@@ -1,3 +1,4 @@
+const { signStudentFiles } = require("../../services/storage");
 const jwt = require("jsonwebtoken");
 const University = require("../../models/University");
 const Faculty = require("../../models/Faculty");
@@ -12,7 +13,7 @@ const mongoose = require("mongoose");
 
 exports.generateResetToken = (user, role) => {
   const payload = {
-    email: user.email,
+    email: user.email || user.personal?.collegeEmail,
     role: role,
     userId: user._id,
   };
@@ -41,6 +42,11 @@ exports.completeUniversityData = async (req, res) => {
       return res.status(404).json({ error: "University not found" });
     }
 
+    if (req.userType === "Student") {
+      university.students = [];
+      university.faculties = [];
+      university.placement = [];
+    }
     res.status(200).json({
       success: true,
       data: {
@@ -68,14 +74,13 @@ exports.forgotPassword = async (req, res) => {
     }
 
     let user;
-    console.log(role);
     if (role === "admin") {
       user = await Admin.findOne({ email });
     } else if (role === "faculty") {
       user = await Faculty.findOne({ email });
     } else if (role === "student") {
       user = await Student.findOne({ "personal.collegeEmail": email });
-      user.name=user.personal.firstName + " " + user.personal.lastName;
+
     } else {
       return res.status(400).json({ error: "Invalid role" });
     }
@@ -106,7 +111,10 @@ exports.forgotPassword = async (req, res) => {
 
     await newToken.save();
 
-    sendResetPasswordMail(email, user.name, resetToken);
+    if (!(await sendResetPasswordMail(email, user.name || user.personal?.firstName, resetToken))) {
+      await Token.deleteOne({ _id: newToken._id });
+      return res.status(503).json({ message: "Reset email delivery failed." });
+    }
 
     return res.status(200).json({
       message: "Reset password email sent. Please check your inbox.",
@@ -137,32 +145,22 @@ exports.resetPassword = async (req, res) => {
 
     const { email, role } = decoded;
 
-    let userModel;
-    switch (role) {
-      case "admin":
-        userModel = Admin;
-        break;
-      case "faculty":
-        userModel = Faculty;
-        break;
-      case "student":
-        // userModel = University;
-        break;
-      default:
-        return res.status(401).json({ message: "Invalid User Type" });
+    const models = { student: Student, faculty: Faculty, admin: Admin };
+    const User = models[role];
+    if (!User || typeof password !== "string" || password.length < 6) {
+      return res.status(400).json({ message: "Invalid password or user type" });
     }
-
-    const user = await userModel.findOne({ email });
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    user.password = password;
-    await user.save();
-
-    await Token.findOneAndDelete({ token });
-
-    sendPasswordResetSuccessMail(email, user.name, role);
+    const user = await mongoose.connection.transaction(async session => {
+      const active = await Token.findOneAndDelete({ token, userId: decoded.userId }, { session });
+      if (!active) return null;
+      const account = await User.findById(active.userId).session(session);
+      if (!account) return null;
+      account.set(role === "student" ? "auth.password" : "password", password);
+      await account.save({ session });
+      return account;
+    });
+    if (!user) return res.status(400).json({ message: "Invalid reset link" });
+    await sendPasswordResetSuccessMail(email, user.name || user.personal?.firstName, role);
 
     return res.status(200).json({ message: "Password reset successfully." });
   } catch (error) {
@@ -429,12 +427,15 @@ exports.getStudentData = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const student = await Student.findById(id);
+    const query = { _id: id };
+    if (req.user.university) query["academic.university"] = req.user.university;
+    const student = await Student.findOne(query).select("-auth.password -auth.loginHistory").lean();
     if (!student) {
       return res.status(404).json({ message: "Student not found" });
     }
 
-    res.status(200).json({ student });
+    await signStudentFiles(student);
+    res.set("Cache-Control", "private, no-store").json({ student });
   } catch (error) {
     console.error(error.message);
     res.status(500).json({ message: "Server Error" });

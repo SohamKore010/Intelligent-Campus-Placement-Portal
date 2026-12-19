@@ -6,7 +6,6 @@ import SelectInput from "../components/SelectInput";
 import DatePicker from "react-datepicker";
 
 const AcademicInfoStep = ({ control, errors, currentValues, watch }) => {
-  console.log(currentValues);
   const {
     fields: entranceExamFields,
     append: appendEntranceExam,

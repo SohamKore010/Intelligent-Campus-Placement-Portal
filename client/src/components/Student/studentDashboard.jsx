@@ -34,12 +34,11 @@ const StudentDashboard = () => {
             },
           }
         );
-        console.log(response);
         return response.data;
       } catch (error) {
         console.error(error);
         if (error.response) {
-          if (error.response.status === 300 && error.response.data.redirect) {
+          if (error.response.status === 403 && error.response.data.redirect) {
             navigate(error.response.data.redirect);
             throw new Error('Redirecting to Profile Completion.......');
           }

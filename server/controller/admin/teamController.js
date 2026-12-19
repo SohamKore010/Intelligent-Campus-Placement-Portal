@@ -24,8 +24,8 @@ exports.addTeamData = async (req, res) => {
     });
 
     await adminDetails.save();
-    sendUserAddedMail(email, 123456);
-    res.status(201).json({ message: "Admin added successfully" });
+    const emailSent = await sendUserAddedMail(email, defaultPassword);
+    res.status(201).json({ message: "Admin added successfully", emailSent });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Internal Server Error" });

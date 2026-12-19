@@ -1,39 +1,35 @@
-const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
-const Admin = require("./models/Admin"); // Import Admin model
 require("dotenv").config();
+const mongoose = require("mongoose");
+const Admin = require("./models/Admin");
 
-const seedAdmin = async () => {
-  try {
-    // Connect to MongoDB
-    await mongoose.connect(process.env.MONGO_URL, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-    console.log("Connected to MongoDB");
-
-    // Delete all existing admins
-    await Admin.deleteMany({});
-    console.log("All existing admin records deleted");
-
-    // Create the new seed admin
-    const admin = new Admin({
-      name: "Harsh Rawate",
-      email: "harshrawate7@gmail.com",
-      password: "Harsh@1357", // Make sure this is a string
-      role: "Super Admin", // Must match exactly: "Super Admin" or "Admin"
-    });
-
-    // Save the admin
-    await admin.save();
-    console.log("Admin seed data created successfully");
-  } catch (error) {
-    console.error("Error seeding admin data:", error);
-  } finally {
-    // Close the connection
-    mongoose.connection.close();
+async function seedAdmin() {
+  const email = "sohamkore0100@gmail.com";
+  const password = process.env.INITIAL_ADMIN_PASSWORD;
+  await Admin.init();
+  const existing = await Admin.findOne({ email }).select("role");
+  if (existing) {
+    console.log("Admin email already registered. Current role:", existing.role);
+    return;
   }
-};
+  if (!password || password.length < 12 || Buffer.byteLength(password) > 72) {
+    throw new Error("Provide an initial password of 12 or more characters, up to 72 bytes.");
+  }
+  try {
+    await Admin.create({ name: "soham kore", email, password, role: "Super Admin" });
+    console.log("Super Admin created. Remove INITIAL_ADMIN_PASSWORD from the environment.");
+  } catch (error) {
+    if (error.code !== 11000 || !(await Admin.exists({ email }))) throw error;
+  }
+}
 
-// Run the seed script
-seedAdmin();
+if (require.main === module) {
+  mongoose.connect(process.env.MONGO_URL)
+    .then(seedAdmin)
+    .catch(() => {
+      console.error("Seed failed. Check database access and INITIAL_ADMIN_PASSWORD.");
+      process.exitCode = 1;
+    })
+    .finally(() => mongoose.disconnect());
+}
+
+module.exports = seedAdmin;

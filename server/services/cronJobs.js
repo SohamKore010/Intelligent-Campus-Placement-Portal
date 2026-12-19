@@ -1,89 +1,38 @@
 const cron = require("node-cron");
+const mongoose = require("mongoose");
 const { Student } = require("../models/Student");
 const { sendProfileUpdateReminderMail } = require("./emailService");
 
+const Reminder = mongoose.model("Reminder", new mongoose.Schema({
+  _id: String,
+  expiresAt: { type: Date, expires: 0 },
+}));
 
-exports.scheduleProfileUpdateReminders = () => {
-  // Validate cron expression
-  const cronExpression = "0 10 1,15 * *";
-  if (!cron.validate(cronExpression)) {
-    console.error("Invalid cron expression");
-    return;
+// A sleeping service can catch up when it wakes later on the scheduled day.
+async function sendDueReminders(date = new Date()) {
+  const local = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const { year, month, day, hour } = Object.fromEntries(local.map(({ type, value }) => [type, value]));
+  if (!["01", "15"].includes(day) || Number(hour) < 10) return;
+
+  const students = Student.find({ "auth.status": "active", "auth.isDeactivated": false })
+    .select("personal.collegeEmail personal.firstName").cursor();
+  for await (const student of students) {
+    const id = [year, month, day, student.id].join("-");
+    const claim = await Reminder.updateOne({ _id: id }, {
+      $setOnInsert: { expiresAt: new Date(date.getTime() + 48 * 3600000) },
+    }, { upsert: true });
+    if (!claim.upsertedCount) continue;
+    const sent = await sendProfileUpdateReminderMail(student.personal.collegeEmail, student.personal.firstName);
+    if (!sent) await Reminder.deleteOne({ _id: id });
   }
+}
 
-  // Log when the service starts
-  console.log("Profile update reminder service initialized");
-  console.log("Cron schedule:", cronExpression);
-  console.log("Service started at:", new Date().toISOString());
-
-  cron.schedule(
-    cronExpression,
-    async () => {
-      console.log("Starting profile update reminder cron job...");
-      const startTime = Date.now();
-
-      try {
-        // Find all active students
-        const studentsToRemind = await Student.find({
-          "auth.status": "active",
-          "auth.isDeactivated": false,
-        });
-
-        console.log(
-          `Found ${studentsToRemind.length} active students to remind`
-        );
-
-        let successCount = 0;
-        let errorCount = 0;
-        const errors = [];
-
-        // Send reminders to each student
-        for (const student of studentsToRemind) {
-          try {
-            await sendProfileUpdateReminderMail(
-              student.personal.collegeEmail,
-              student.personal.firstName
-            );
-
-
-
-            successCount++;
-          } catch (error) {
-            errorCount++;
-            errors.push({
-              studentId: student._id,
-              email: student.personal.collegeEmail,
-              error: error.message,
-            });
-            console.error(
-              `Error sending reminder to ${student.personal.collegeEmail}:`,
-              error
-            );
-          }
-        }
-
-        // Log summary
-        const duration = (Date.now() - startTime) / 1000;
-        console.log(`
-        Cron job completed in ${duration}s
-        Successfully sent: ${successCount}
-        Errors: ${errorCount}
-        Total processed: ${studentsToRemind.length}
-      `);
-
-        if (errors.length > 0) {
-          console.error("Detailed errors:", JSON.stringify(errors, null, 2));
-        }
-      } catch (error) {
-        console.error(
-          "Fatal error in profile update reminder cron job:",
-          error
-        );
-        // You might want to add notification to admin here
-      }
-    },
-    {
-      timezone: "Asia/Kolkata",
-    }
-  );
+exports.sendDueReminders = sendDueReminders;
+exports.scheduleProfileUpdateReminders = () => {
+  const run = () => sendDueReminders().catch(() => console.error("Profile reminders failed"));
+  cron.schedule("0 10 1,15 * *", run, { timezone: "Asia/Kolkata" });
+  run();
 };

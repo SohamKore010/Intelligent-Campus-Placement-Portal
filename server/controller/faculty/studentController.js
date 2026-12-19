@@ -1,6 +1,6 @@
 const Faculty = require("../../models/Faculty");
 const { Student } = require("../../models/Student");
-const axios = require("axios");
+const { predict } = require("../../services/prediction");
 const University = require("../../models/University");
 const { sendBulkNotification } = require("../../services/emailService");
 
@@ -146,7 +146,7 @@ exports.getFilteredData = async (req, res) => {
     let selection = "";
     if (req.query.columns) {
       const columns = req.query.columns.split(",");
-      selection = columns.join(" ");
+      selection = columns.filter(key => /^(personal|academic|professional|family|social|documents|predictions|placement)(\.\w+)*$/.test(key)).join(" ");
     }
 
     // Execute query with pagination and get total count
@@ -250,22 +250,7 @@ exports.updateMarksAndPredict = async (req, res) => {
       skills: finalSkills
     };
 
-    const pythonApiUrl = process.env.ML_API_URL || "http://127.0.0.1:8000/predict";
-    const response = await axios.post(pythonApiUrl, payload);
-    const predictionResult = response.data;
-
-    const companyProbsArray = Object.entries(predictionResult.company_probabilities || {}).map(([company, probability]) => ({
-      company,
-      probability
-    }));
-
-    const newPredictionData = {
-      ...payload,
-      placement_probability: predictionResult.probability,
-      company: predictionResult.company,
-      company_probabilities: companyProbsArray,
-      salary: predictionResult.salary || null
-    };
+    const newPredictionData = await predict(payload);
 
     student.predictions = newPredictionData;
     await student.save();
@@ -280,8 +265,7 @@ exports.updateMarksAndPredict = async (req, res) => {
     console.error("Error in AI prediction via Faculty:", error.message);
     res.status(500).json({ 
       status: "error", 
-      message: "Failed to generate prediction.", 
-      error: error.response?.data || error.message 
+      message: "Failed to generate prediction. Please retry in a minute."
     });
   }
 };
@@ -292,7 +276,7 @@ exports.getStudentById = async (req, res) => {
     const student = await Student.findOne({ 
       _id: id,
       "academic.university": req.faculty.university
-    });
+    }).select("-auth.password -auth.loginHistory");
     
     if (!student) {
       return res.status(404).json({ success: false, message: "Student not found" });

@@ -1,17 +1,34 @@
-const nodemailer = require("nodemailer");
-
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+async function deliver({ to, bcc, subject, text, html }) {
+  const recipients = bcc || [to];
+  const allowed = process.env.DEMO_EMAIL_RECIPIENTS?.split(",").map(value => value.trim().toLowerCase());
+  if (allowed && recipients.some(email => !allowed.includes(String(email).toLowerCase()))) {
+    return false;
+  }
+  // Each student receives an individual copy without exposing other addresses.
+  const message = { sender: { email: process.env.EMAIL_FROM }, subject, textContent: text, htmlContent: html };
+  if (bcc) {
+    message.messageVersions = recipients.map(email => ({ to: [{ email }] }));
+  } else {
+    message.to = [{ email: to }];
+  }
+  try {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": process.env.BREVO_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) console.error("Email delivery rejected", response.status);
+    return response.ok;
+  } catch {
+    console.error("Email provider unavailable");
+    return false;
+  }
+}
 
 exports.sendUserAddedMail = async (to, password) => {
   const loginLink = process.env.CLIENT_URL + `/login/admin`;
   const mailOptions = {
-    from: process.env.EMAIL_USER,
     to,
     subject: "Account Successfully Created",
     text: `Your account has been successfully created.\n\nPassword: ${password}\n\nPlease log in and change your password as soon as possible.\n\nClick the following link to log in:\n${loginLink}`,
@@ -69,18 +86,12 @@ exports.sendUserAddedMail = async (to, password) => {
   `,
   };
 
-  try {
-    await transporter.sendMail(mailOptions);
-    console.log("User added mail sent successfully");
-  } catch (error) {
-    console.error("Error sending user added mail:", error);
-  }
+  return deliver(mailOptions);
 };
 
 exports.sendUniversityCreationMail = async (to, universityName, password) => {
   const loginLink = `${process.env.CLIENT_URL}/login/faculty`;
   const mailOptions = {
-    from: process.env.EMAIL_USER,
     to,
     subject: "University and Account Successfully Created",
     text: `
@@ -165,19 +176,13 @@ exports.sendUniversityCreationMail = async (to, universityName, password) => {
     `,
   };
 
-  try {
-    await transporter.sendMail(mailOptions);
-    console.log("University creation email sent successfully");
-  } catch (error) {
-    console.error("Error sending university creation email:", error);
-  }
+  return deliver(mailOptions);
 };
 
 exports.sendFacultyAccountCreationMail = async (to, password, name) => {
   const loginLink = `${process.env.CLIENT_URL}/login/faculty`;
 
   const mailOptions = {
-    from: process.env.EMAIL_FROM,
     to: to,
     subject: "Faculty Account Created",
     text: `Dear ${name},
@@ -261,17 +266,11 @@ exports.sendFacultyAccountCreationMail = async (to, password, name) => {
     `,
   };
 
-  try {
-    await transporter.sendMail(mailOptions);
-    console.log("Faculty account creation email sent successfully");
-  } catch (error) {
-    console.error("Error sending faculty account creation email:", error);
-  }
+  return deliver(mailOptions);
 };
 
 exports.sendPasswordChangeMail = async (to, name, newPassword) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
     to: to,
     subject: "Password Changed Successfully",
     text: `Dear ${name},
@@ -333,18 +332,12 @@ exports.sendPasswordChangeMail = async (to, name, newPassword) => {
     `,
   };
 
-  try {
-    await transporter.sendMail(mailOptions);
-    console.log("Password change email sent successfully");
-  } catch (error) {
-    console.error("Error sending password change email:", error);
-  }
+  return deliver(mailOptions);
 };
 
 exports.sendResetPasswordMail = async (to, name, token) => {
   const resetLink = `${process.env.CLIENT_URL}/reset-password/${token}`;
   const mailOptions = {
-    from: process.env.EMAIL_USER,
     to: to,
     subject: "Reset Your Password",
     text: `Hello ${name},
@@ -446,18 +439,12 @@ Campus Recruitment Gateway`,
     `,
   };
 
-  try {
-    await transporter.sendMail(mailOptions);
-    console.log("Reset password email sent successfully");
-  } catch (error) {
-    console.error("Error sending reset password email:", error);
-  }
+  return deliver(mailOptions);
 };
 
 exports.sendPasswordResetSuccessMail = async (to, name, role) => {
   const loginLink = `${process.env.CLIENT_URL}/login/${role}`;
   const mailOptions = {
-    from: process.env.EMAIL_USER,
     to: to,
     subject: "Password Successfully Reset",
     text: `Dear ${name},
@@ -538,17 +525,11 @@ Campus Recruitment Gateway`,
     `,
   };
 
-  try {
-    await transporter.sendMail(mailOptions);
-    console.log("Password reset success email sent successfully");
-  } catch (error) {
-    console.error("Error sending password reset success email:", error);
-  }
+  return deliver(mailOptions);
 };
 
 exports.sendOTPMail = async (to, otp) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
     to: to,
     subject: "Your One-Time Password (OTP) for Verification",
     text: `Dear User,
@@ -649,21 +630,13 @@ Campus Recruitment Gateway`,
     `,
   };
 
-  try {
-    await transporter.sendMail(mailOptions);
-    console.log("OTP email sent successfully");
-    return true;
-  } catch (error) {
-    console.error("Error sending OTP email:", error);
-    return false;
-  }
+  return deliver(mailOptions);
 };
 
 exports.sendProfileUpdateReminderMail = async (to, name) => {
   const profileLink = `${process.env.CLIENT_URL}/student/update-profile`;
 
   const mailOptions = {
-    from: process.env.EMAIL_USER,
     to: to,
     subject: "Update Your Profile to Access Placement Opportunities!",
     text: `Dear ${name},
@@ -798,18 +771,11 @@ Campus Recruitment Gateway`,
     `,
   };
 
-  try {
-    await transporter.sendMail(mailOptions);
-    return true;
-  } catch (error) {
-    console.error("Error sending profile update reminder:", error);
-    return false;
-  }
+  return deliver(mailOptions);
 };
 
 exports.sendBulkNotification = async (emails, subject, content) => {
   const mailOptions = {
-    from: process.env.EMAIL_USER,
     bcc: emails,
     subject: subject,
     text: content,
@@ -825,11 +791,5 @@ exports.sendBulkNotification = async (emails, subject, content) => {
     `,
   };
 
-  try {
-    await transporter.sendMail(mailOptions);
-    return true;
-  } catch (error) {
-    console.error("Error sending bulk notification:", error);
-    return false;
-  }
+  return deliver(mailOptions);
 };

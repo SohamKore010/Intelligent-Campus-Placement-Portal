@@ -7,7 +7,7 @@ const teamController = require("../../controller/admin/teamController");
 const universityController = require("../../controller/admin/universityController");
 const facultyController = require("../../controller/admin/facultyController");
 const verifyTokenAndRole = require("../../middleware/Admin/verifyTokenAndRole");
-const { upload } = require("../../middleware/fileUpload");
+const { upload, validateUploads } = require("../../middleware/fileUpload");
 const verifyToken = require("../../middleware/Shared/verifyToken");
 
 router.post("/login", adminController.login);
@@ -39,6 +39,7 @@ router.post(
       next();
     });
   },
+  validateUploads,
   universityController.addUniversityData
 );
 router.delete(

@@ -1,6 +1,5 @@
 const { Student } = require("../../models/Student");
-const { uploadToS3 } = require("../../services/fileUpload");
-const { S3_PATHS } = require("../../config/s3Config");
+const { uploadStudentFile, removeStudentFiles, signStudentFiles } = require("../../services/storage");
 
 exports.getStudentProfile = async (req, res) => {
   try {
@@ -16,6 +15,8 @@ exports.getStudentProfile = async (req, res) => {
     }
 
     const { auth, ...studentData } = student.toObject();
+    await signStudentFiles(studentData);
+    res.set("Cache-Control", "private, no-store");
     const profileData = {
       ...studentData,
       profileStatus: {
@@ -39,127 +40,64 @@ exports.getStudentProfile = async (req, res) => {
   }
 };
 
+const fileFields = {
+  photograph: "personal.photograph",
+  resume: "social.resume",
+  aadharDocument: "documents.aadhar.document.fileUrl",
+  panDocument: "documents.pan.document.fileUrl",
+};
+
 exports.updateStudentProfile = async (req, res) => {
+  const student = req.student;
+  const replacements = [];
+  const obsolete = [];
   try {
-    const student = req.student;
-    const profileData = JSON.parse(req.body.profileData);
-
-    const fileUploads = {
-      photograph: req.files?.photograph?.[0],
-      aadharDocument: req.files?.aadharDocument?.[0],
-      panDocument: req.files?.panDocument?.[0],
-      resume: req.files?.resume?.[0],
+    const data = JSON.parse(req.body.profileData);
+    // Keep verified email, university, role, offers and stored file paths server-controlled.
+    const fields = {
+      personal: ["firstName", "lastName", "phoneNumber", "personalEmail", "gender", "religion",
+        "caste", "dateOfBirth", "address"],
+      academic: ["rollNumber", "collegeName", "degreeProgram", "branch", "section", "cgpa",
+        "backlogs", "graduationYear", "tenth", "twelfth", "entranceExams"],
+      professional: ["experience", "skills", "certifications"],
+      family: ["father", "mother", "annualIncome"],
+      social: ["linkedin", "github", "extracurricular"],
     };
-
-    // Handle document uploads with file deletion
-    if (fileUploads.aadharDocument) {
-      // Delete existing aadhar document if present
-      if (student.documents?.aadhar?.document?.fileUrl) {
-        await deleteFromS3(
-          student.documents.aadhar.document.fileUrl,
-          S3_PATHS.STUDENT.DOCUMENTS
-        );
-      }
-
-      const documentUrl = await uploadToS3(
-        fileUploads.aadharDocument,
-        S3_PATHS.STUDENT.DOCUMENTS
-      );
-
-      profileData.documents.aadhar.document = {
-        fileUrl: documentUrl,
-        fileName: fileUploads.aadharDocument.originalname,
-        uploadedAt: new Date(),
-      };
-    }
-
-    if (fileUploads.panDocument) {
-      // Delete existing pan document if present
-      if (student.documents?.pan?.document?.fileUrl) {
-        await deleteFromS3(
-          student.documents.pan.document.fileUrl,
-          S3_PATHS.STUDENT.DOCUMENTS
-        );
-      }
-
-      const documentUrl = await uploadToS3(
-        fileUploads.panDocument,
-        S3_PATHS.STUDENT.DOCUMENTS
-      );
-
-      profileData.documents.pan.document = {
-        fileUrl: documentUrl,
-        fileName: fileUploads.panDocument.originalname,
-        uploadedAt: new Date(),
-      };
-    }
-
-    // Handle other file uploads similarly
-    if (fileUploads.photograph) {
-      if (student.personal?.photograph) {
-        await deleteFromS3(
-          student.personal.photograph,
-          S3_PATHS.STUDENT.PROFILE
-        );
-      }
-      profileData.personal.photograph = await uploadToS3(
-        fileUploads.photograph,
-        S3_PATHS.STUDENT.PROFILE
-      );
-    }
-
-    if (fileUploads.resume) {
-      if (student.social?.resume) {
-        await deleteFromS3(student.social.resume, S3_PATHS.STUDENT.DOCUMENTS);
-      }
-      profileData.social.resume = await uploadToS3(
-        fileUploads.resume,
-        S3_PATHS.STUDENT.DOCUMENTS
-      );
-    }
-
-    Object.keys(profileData).forEach((section) => {
-      if (section !== "documents") {
-        student[section] = {
-          ...student[section],
-          ...profileData[section],
-        };
-      }
-    });
-
-    if (profileData.documents) {
-      student.documents.aadhar.number = profileData.documents.aadhar.number;
-      student.documents.pan.number = profileData.documents.pan.number;
-      if (profileData.documents.aadhar.document) {
-        student.documents.aadhar.document =
-          profileData.documents.aadhar.document;
-      }
-      if (profileData.documents.pan.document) {
-        student.documents.pan.document = profileData.documents.pan.document;
+    for (const [section, keys] of Object.entries(fields)) {
+      for (const key of keys) {
+        const value = data[section]?.[key];
+        if (value !== undefined) student.set(section + "." + key, value);
       }
     }
-
+    for (const kind of ["aadhar", "pan"]) {
+      const number = data.documents?.[kind]?.number;
+      if (number) student.set("documents." + kind + ".number", number);
+    }
+    for (const [field, path] of Object.entries(fileFields)) {
+      const file = req.files?.[field]?.[0];
+      if (!file) continue;
+      const key = await uploadStudentFile(student._id, file);
+      replacements.push(key);
+      obsolete.push(student.get(path));
+      if (path.endsWith(".fileUrl")) {
+        student.set(path.replace(".fileUrl", ""), { fileUrl: key, fileName: file.originalname, uploadedAt: new Date() });
+      } else {
+        student.set(path, key);
+      }
+    }
     student.auth.isProfileComplete = true;
-    student.markModified('auth.isProfileComplete');
     await student.save();
-
-    res.status(200).json({
-      success: true,
-      message: "Profile updated successfully",
-      student: {
-        personal: student.personal,
-        academic: student.academic,
-        professional: student.professional,
-        family: student.family,
-        social: student.social,
-      },
-    });
   } catch (error) {
-    console.error("Profile update error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Error updating profile",
-      error: error.message,
+    await removeStudentFiles(student._id, replacements);
+    const invalid = error instanceof SyntaxError || error.name === "ValidationError";
+    const conflict = error.code === 11000 || error.name === "VersionError";
+    return res.status(conflict ? 409 : invalid ? 400 : 500).json({
+      message: conflict ? "Profile changed or duplicate roll number. Refresh and retry." : "Profile update failed.",
     });
   }
+  await removeStudentFiles(student._id, obsolete);
+  const { personal, academic, professional, family, social } = student;
+  res.json({ success: true, message: "Profile updated successfully", student: {
+    personal, academic, professional, family, social,
+  } });
 };

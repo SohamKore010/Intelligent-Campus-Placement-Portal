@@ -13,7 +13,7 @@ exports.sendEmailNotification = async (req, res) => {
       });
     }
 
-    const students = await Student.find({ _id: { $in: studentIds } }).select(
+    const students = await Student.find({ _id: { $in: studentIds }, "academic.university": req.faculty.university }).select(
       "personal.collegeEmail"
     );
 
@@ -28,7 +28,12 @@ exports.sendEmailNotification = async (req, res) => {
       });
     }
 
-    await sendBulkNotification(emails, subject, content);
+    if (emails.length !== new Set(studentIds).size || emails.length > 300) {
+      return res.status(400).json({ message: "Check recipients and the daily email limit." });
+    }
+    if (!(await sendBulkNotification(emails, subject, content))) {
+      return res.status(503).json({ message: "Notification delivery failed." });
+    }
 
     res.status(200).json({
       status: "success",
