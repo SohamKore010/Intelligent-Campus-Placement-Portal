@@ -212,7 +212,7 @@ const FacultyCompanies = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Role & Package
+                    Role & Annual Package (INR)
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -224,7 +224,7 @@ const FacultyCompanies = () => {
                     <input
                       type="text"
                       id="package"
-                      placeholder="Enter Package"
+                      placeholder="e.g. 800000"
                       className="w-1/2 border border-gray-300 p-2 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                     />
                     <button

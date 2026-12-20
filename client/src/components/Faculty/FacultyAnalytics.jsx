@@ -20,8 +20,7 @@ import {
 } from "recharts";
 import { Download, Filter, RefreshCw, RotateCcw } from "lucide-react";
 import CustomSelect from "../Global/CustomSelect";
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
+import { createAnalyticsPdf } from "./analyticsPdf";
 
 const API_BASE_URL = `${import.meta.env.VITE_SERVER_API_URL}/faculty`;
 const COLORS = ["#10B981", "#EF4444", "#3B82F6", "#F59E0B", "#8B5CF6"];
@@ -125,113 +124,11 @@ const FacultyAnalytics = () => {
 
     try {
       setIsExporting(true);
-      const dashboardElement = document.getElementById("analytics-dashboard");
-      const pdf = new jsPDF("p", "mm", "a4");
-      let pdfHeight = 0;
-
-      // Add title and filter information
-      pdf.setFontSize(18);
-      pdf.setTextColor(60, 70, 182);
-      pdf.text("Faculty Analytics Dashboard", 20, 20);
-
-      pdf.setFontSize(12);
-      pdf.setTextColor(100, 100, 100);
-
-      // Build filter text
-      const filterParts = [];
-      if (filters.degreeProgram)
-        filterParts.push(`Degree: ${filters.degreeProgram}`);
-      if (filters.branch) filterParts.push(`Branch: ${filters.branch}`);
-      if (filters.section) filterParts.push(`Section: ${filters.section}`);
-      if (filters.graduationYear)
-        filterParts.push(`Year: ${filters.graduationYear}`);
-
-      const filterText = filterParts.length
-        ? `Filters: ${filterParts.join(", ")}`
-        : "Filters: None (All Data)";
-
-      pdf.text(filterText, 20, 30);
-      pdfHeight = 40; // Start position after header
-
-      // Get all chart containers
-      const chartContainers = dashboardElement.querySelectorAll(
-        ".chart-container, .bg-white.rounded-lg.shadow-md.p-6"
-      );
-
-      // Process each chart
-      for (let i = 0; i < chartContainers.length; i++) {
-        const canvas = await html2canvas(chartContainers[i], {
-          scale: 2,
-          logging: false,
-          useCORS: true,
-          allowTaint: true,
-        });
-
-        // Check if a new page is needed
-        if (pdfHeight + 70 > 277) {
-          pdf.addPage();
-          pdfHeight = 20;
-        }
-
-        // Add chart title
-        const title =
-          chartContainers[i].querySelector("h2")?.textContent ||
-          `Chart ${i + 1}`;
-        pdf.setFontSize(14);
-        pdf.setTextColor(50, 50, 50);
-        pdf.text(title, 20, pdfHeight);
-
-        // Add chart image
-        const imgData = canvas.toDataURL("image/png");
-        const imgWidth = 170;
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-        pdf.addImage(imgData, "PNG", 20, pdfHeight + 5, imgWidth, imgHeight);
-
-        pdfHeight += imgHeight + 20;
-      }
-
-      // Add summary statistics
-      if (analytics) {
-        const placementStatsValues = Object.values(
-          analytics.placementStats || {}
-        );
-        const totalStudents = placementStatsValues.reduce(
-          (sum, stat) => sum + (stat.totalStudents || 0),
-          0
-        );
-        const totalPlaced = placementStatsValues.reduce(
-          (sum, stat) => sum + (stat.placedStudents || 0),
-          0
-        );
-        const placementRate =
-          totalStudents > 0
-            ? ((totalPlaced / totalStudents) * 100).toFixed(1)
-            : "0.0";
-        const avgPackage =
-          placementStatsValues.length > 0
-            ? (
-                placementStatsValues.reduce(
-                  (sum, stat) => sum + (stat.medianPackage || 0),
-                  0
-                ) / placementStatsValues.length
-              ).toFixed(1)
-            : "0.0";
-
-        // Check if a new page is needed
-        if (pdfHeight + 45 > 277) {
-          pdf.addPage();
-          pdfHeight = 20;
-        }
-
-        pdf.setFontSize(14);
-        pdf.text("Summary Statistics", 20, pdfHeight + 5);
-        pdf.setFontSize(12);
-        pdf.text(`Total Students: ${totalStudents}`, 20, pdfHeight + 15);
-        pdf.text(`Placement Rate: ${placementRate}%`, 20, pdfHeight + 25);
-        pdf.text(`Average Package: ₹${avgPackage} LPA`, 20, pdfHeight + 35);
-      }
-
-      // Generate filename with filters
+      const pdf = createAnalyticsPdf({
+        filters, totalStudents, totalPlaced, placementRate, averagePackage,
+        placementStats: safeAnalytics.placementStats,
+        companyData, roleData, cgpaData, backlogData,
+      });
       const filename = `faculty-analytics${
         filters.degreeProgram ? "-" + filters.degreeProgram : ""
       }${filters.graduationYear ? "-" + filters.graduationYear : ""}.pdf`;
@@ -315,13 +212,10 @@ const FacultyAnalytics = () => {
 
   // Calculate summary statistics
   const placementStatsValues = Object.values(safeAnalytics.placementStats);
-  const averagePackage =
-    placementStatsValues.length > 0
-      ? placementStatsValues.reduce(
-          (sum, stat) => sum + (stat.medianPackage || 0),
-          0
-        ) / placementStatsValues.length
-      : 0;
+  const packageCount = placementStatsValues.reduce((sum, stat) => sum + stat.packageCount, 0);
+  const averagePackage = packageCount
+    ? placementStatsValues.reduce((sum, stat) => sum + stat.averagePackage * stat.packageCount, 0) / packageCount
+    : 0;
 
   const maxPackage =
     placementStatsValues.length > 0
@@ -523,12 +417,12 @@ const FacultyAnalytics = () => {
           <SummaryCard
             title="Placement Rate"
             value={`${placementRate}%`}
-            description="Overall placement percentage"
+            description="Students with at least one recorded offer"
           />
           <SummaryCard
             title="Average Package"
-            value={`₹${averagePackage.toFixed(1)} LPA`}
-            description="Median package across years"
+            value={`₹${averagePackage.toFixed(2)} LPA`}
+            description="Across recorded offers with an annual CTC"
           />
         </motion.div>
 

@@ -106,7 +106,7 @@ const AddRoleModal = ({ isOpen, onClose, companyId }) => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Package
+                  Annual package (INR)
                 </label>
                 <input
                   type="text"

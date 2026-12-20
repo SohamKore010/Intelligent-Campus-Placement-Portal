@@ -1,3 +1,4 @@
+const { placementStatsByYear } = require("../../services/placementStats");
 const { Student } = require("../../models/Student");
 const Faculty = require("../../models/Faculty");
 
@@ -94,9 +95,7 @@ exports.getAnalytics = async (req, res) => {
         "academic.graduationYear": 1,
         "academic.cgpa": 1,
         "academic.backlogs": 1,
-        "placement.isPlaced": 1,
         "placement.offers": 1,
-        "predictions": 1,
       })
       .lean();
 
@@ -114,83 +113,18 @@ exports.getAnalytics = async (req, res) => {
  * Calculate comprehensive analytics from student data
  */
 function calculateAnalytics(students) {
-  // Get unique graduation years
-  const graduationYears = [
-    ...new Set(students.map((s) => s.academic.graduationYear)),
-  ].sort();
+  const placementStats = placementStatsByYear(students);
+  const companyStats = Object.create(null);
+  const industryStats = Object.create(null);
+  const roleStats = Object.create(null);
 
-  // Prepare statistics objects
-  const placementStats = {};
-  const companyStats = {};
-  const industryStats = {};
-  const roleStats = {};
-
-  // Calculate placement statistics by year
-  graduationYears.forEach((year) => {
-    const yearlyStudents = students.filter(
-      (s) => s.academic.graduationYear === year
-    );
-    const placedStudents = yearlyStudents.filter((s) => 
-      s.placement?.isPlaced || (s.predictions && s.predictions.placement_probability >= 0.5)
-    );
-
-    // Gather all package values from offers or AI predictions
-    const packages = [];
-    placedStudents.forEach(s => {
-      // AI Salary is exact (e.g. 500000), convert to LPA (5.0)
-      if (s.predictions && s.predictions.salary) {
-        packages.push(Number(s.predictions.salary) / 100000);
-      } else if (s.placement && s.placement.offers) {
-        s.placement.offers.forEach(o => o.ctc && packages.push(o.ctc));
-      }
-    });
-
-    // Calculate package statistics
-    placementStats[year] = {
-      totalStudents: yearlyStudents.length,
-      placedStudents: placedStudents.length,
-      highestPackage: packages.length ? Math.max(...packages) : 0,
-      lowestPackage: packages.length ? Math.min(...packages) : 0,
-      medianPackage: packages.length
-        ? packages.sort((a, b) => a - b)[Math.floor(packages.length / 2)]
-        : 0,
-      averagePackage: packages.length
-        ? packages.reduce((a, b) => a + b, 0) / packages.length
-        : 0,
-      offerCount: packages.length,
-      placementRate:
-        yearlyStudents.length > 0
-          ? ((placedStudents.length / yearlyStudents.length) * 100).toFixed(2) +
-            "%"
-          : "0%",
-    };
-  });
-
-  // Calculate company, industry, and role statistics
-  students.forEach((student) => {
-    // Process AI Predictions
-    if (student.predictions && student.predictions.placement_probability >= 0.5 && student.predictions.company) {
-      const company = student.predictions.company;
-      companyStats[company] = (companyStats[company] || 0) + 1;
-      
-      // Fallbacks as ML dataset does not define roles/industry
-      industryStats["IT Services"] = (industryStats["IT Services"] || 0) + 1;
-      roleStats["Software Engineer"] = (roleStats["Software Engineer"] || 0) + 1;
+  for (const student of students) {
+    for (const { company, industry, role } of student.placement?.offers ?? []) {
+      if (company) companyStats[company] = (companyStats[company] ?? 0) + 1;
+      if (industry) industryStats[industry] = (industryStats[industry] ?? 0) + 1;
+      if (role) roleStats[role] = (roleStats[role] ?? 0) + 1;
     }
-
-    // Process Manual Placement Offers (Legacy compatibility)
-    if (student.placement?.offers?.length) {
-      student.placement.offers.forEach((offer) => {
-        if (offer.company)
-          companyStats[offer.company] = (companyStats[offer.company] || 0) + 1;
-        if (offer.industry)
-          industryStats[offer.industry] =
-            (industryStats[offer.industry] || 0) + 1;
-        if (offer.role)
-          roleStats[offer.role] = (roleStats[offer.role] || 0) + 1;
-      });
-    }
-  });
+  }
 
   return {
     placementStats,

@@ -43,7 +43,7 @@ const PlacementBubbles = ({ offers = [] }) => {
       {offers.map((offer, index) => {
         const company = offer?.company || "Unknown Company";
         const role = offer?.role || "Unknown Role";
-        const ctc = offer?.ctc || "N/A";
+        const ctc = formatPackage(offer?.ctc);
 
         return (
           <div
@@ -51,7 +51,7 @@ const PlacementBubbles = ({ offers = [] }) => {
             className={`${getCompanyColor(
               company
             )} text-white text-sm px-3 py-1 rounded-full`}
-            title={`${role} - ${ctc} LPA`}
+            title={`${role} - ${ctc}`}
           >
             {company}
           </div>
@@ -60,6 +60,10 @@ const PlacementBubbles = ({ offers = [] }) => {
     </div>
   );
 };
+
+function formatPackage(ctc) {
+  return Number.isFinite(ctc) ? (ctc / 100000).toFixed(2) + " LPA" : "N/A";
+}
 
 const StudentList = () => {
   const navigate = useNavigate();
@@ -646,7 +650,7 @@ const StudentList = () => {
                                 {offer.role}
                               </p>
                               <p className="text-sm text-gray-600">
-                                {offer.ctc} LPA
+                                {formatPackage(offer.ctc)}
                               </p>
                             </div>
                           </div>

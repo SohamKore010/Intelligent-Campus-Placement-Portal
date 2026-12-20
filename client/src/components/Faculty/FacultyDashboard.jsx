@@ -166,11 +166,11 @@ const FacultyDashboard = () => {
               className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow"
             >
               <h3 className="text-lg font-medium text-gray-500 capitalize">
-                {`Total ${formattedKey} of ${academicYear || "N/A"}`}
+                {`${formattedKey} of ${academicYear || "N/A"}`}
               </h3>
               <p className="text-3xl font-bold text-indigo-600 mt-2">
-                {value}
-                {key.includes("Rate") || key.includes("Attendance") ? "%" : ""}
+                {key.endsWith("Package") ? value.toFixed(2) : value}
+                {key.endsWith("Package") ? " LPA" : ""}
               </p>
             </div>
           );
