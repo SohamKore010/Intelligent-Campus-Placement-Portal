@@ -106,11 +106,12 @@ const AdminTeam = () => {
       return { previousEmployees };
     },
     onSuccess: (data) => {
-      toast.success(data.message);
+      if (data.emailSent) toast.success(data.message);
+      else toast.warning("Admin account created. Invitation email failed. Do not create the account again.");
     },
     onError: (error, _newEmployee, context) => {
       queryClient.setQueryData(["admin", "team"], context.previousEmployees);
-      toast.error(error.response?.data?.message);
+      toast.error(error.response?.data?.message || "Failed to add employee");
     },
     onSettled: () => {
       queryClient.invalidateQueries(["admin", "team"]);
@@ -201,18 +202,16 @@ const AdminTeam = () => {
           </AnimatePresence>
         </>
       ) : (
-        <>
-          <NoItems />
-          <AnimatePresence>
-            {isAddModalOpen && (
-              <AddEmployeeModal
-                onClose={() => setIsAddModalOpen(false)}
-                onAddEmployee={handleAddEmployee}
-              />
-            )}
-          </AnimatePresence>
-        </>
+        <NoItems />
       )}
+      <AnimatePresence>
+        {isAddModalOpen && (
+          <AddEmployeeModal
+            onClose={() => setIsAddModalOpen(false)}
+            onAddEmployee={handleAddEmployee}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -52,7 +52,8 @@ const Leadership = ({ headFaculty, coordinators, universityId }) => {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries(["university", universityId]);
-      toast.success(`${data.message}`);
+      if (data.emailSent) toast.success(data.message);
+      else toast.warning("Faculty account created. Invitation email failed. Do not add this person again.");
       reset();
       setIsAddFacultyModalOpen(false);
     },

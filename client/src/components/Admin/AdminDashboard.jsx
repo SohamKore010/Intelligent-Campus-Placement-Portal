@@ -44,45 +44,31 @@ const AdminDashboard = () => {
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin", "dashboard"],
     queryFn: fetchDashboardData,
-    staleTime: 5 * 60 * 1000,
-    enabled: true,
-    // refetchOnWindowFocus: true,
-    // refetchOnReconnect: true,
-    // refetchOnMount: false,
-    // refetchInterval: 5000,
-    // retry: 3,
-    // retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    staleTime: 0,
   });
 
-  const insights = {
-    totalColleges: 120,
-    totalStudents: 5000,
-    totalCourses: 50,
-    totalAssignments: 200,
-    activeStudents: 4500,
-    newEnrollments: 100,
-  };
+  if (isLoading) return <LoadingOverlay />;
+  if (isError || !data?.data?.insights || !Array.isArray(data.data.enrollments)) {
+    return <ErrorOverlay statusCode={error?.response?.status ?? 500} />;
+  }
+
+  const { insights, enrollments } = data.data;
+  const monthLabel = new Intl.DateTimeFormat("en-IN", {
+    month: "short", year: "numeric", timeZone: "UTC",
+  });
 
   const graphData = {
-    labels: ["January", "February", "March", "April", "May", "June"],
+    labels: enrollments.map(({ month }) => monthLabel.format(new Date(month + "-01T00:00:00Z"))),
     datasets: [
       {
         label: "New Enrollments",
-        data: [10, 20, 30, 40, 50, 60],
+        data: enrollments.map(({ count }) => count),
         borderColor: "#4f46e5",
         backgroundColor: "rgba(79, 70, 229, 0.1)",
         tension: 0.1,
       },
     ],
   };
-
-  if (isLoading) return <LoadingOverlay />;
-
-  if (isError) {
-    if (error?.response?.status === 401)
-      return <ErrorOverlay statusCode={401} />;
-    console.error(error);
-  }
 
   const hour = new Date().getHours();
 
@@ -142,6 +128,7 @@ const AdminDashboard = () => {
               scales: {
                 y: {
                   beginAtZero: true,
+                  ticks: { precision: 0 },
                   grid: {
                     color: "rgba(0,0,0,0.05)",
                   },

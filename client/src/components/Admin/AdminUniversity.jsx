@@ -71,7 +71,8 @@ const AdminUniversity = () => {
   const { mutate } = useMutation({
     mutationFn: addUniversity,
     onSuccess: (data) => {
-      toast.success("University added successfully");
+      if (data.emailSent) toast.success("University added successfully");
+      else toast.warning("University and head account created. Invitation email failed. Do not add them again.");
       setIsAddModalOpen(false);
       reset();
     },
@@ -284,15 +285,15 @@ const AdminUniversity = () => {
                         required: "Logo is required",
                         validate: {
                           acceptedFormats: (files) =>
-                            files[0]?.type.startsWith("image/") ||
-                            "Only image files are allowed",
+                            ["image/jpeg", "image/png"].includes(files[0]?.type) ||
+                            "Only JPEG and PNG files are allowed",
                           fileSize: (files) =>
-                            files[0]?.size <= 10 * 1024 * 1024 ||
-                            "File size must be less than 10MB",
+                            files[0]?.size <= 5 * 1024 * 1024 ||
+                            "File size must be 5 MB or less",
                         },
                       })}
                       type="file"
-                      accept="image/*"
+                      accept="image/png,image/jpeg"
                       className="w-full rounded-lg border border-gray-200 p-2 text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100"
                     />
                   </div>
@@ -303,7 +304,7 @@ const AdminUniversity = () => {
                   </p>
                 )}
                 <p className="mt-1 text-sm text-gray-500">
-                  PNG, JPG up to 10MB
+                  PNG, JPG up to 5 MB
                 </p>
               </div>
 

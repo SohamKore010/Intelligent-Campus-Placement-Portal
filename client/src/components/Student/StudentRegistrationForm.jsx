@@ -12,6 +12,8 @@ import { toast } from "react-toastify";
 import countryCodes from "../../Constants/countryCode.json";
 import LoadingOverlay from "../Global/LoadingOverlay";
 
+const collegeEmailPattern = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
+
 const checkPasswordStrength = (password) => {
   // Explicitly check for empty or null password
   if (!password || password.trim() === "") {
@@ -283,7 +285,7 @@ const StudentRegistrationForm = () => {
       setOtpVerificationMode("email");
     },
     onError: (error) => {
-      toast.error(`${error}`);
+      toast.error(error.message || "Unable to send verification email.");
     },
   });
 
@@ -419,25 +421,18 @@ const StudentRegistrationForm = () => {
     }
   };
 
-  const handleSendOtp = async (source) => {
+  const handleSendOtp = () => {
     if (otpTimer > 0) {
       toast.error(
         `Please wait ${formatTime(otpTimer)} before requesting another OTP`
       );
       return;
     }
-    try {
-      if (source === "email") {
-        if (!email) {
-          toast.error("Please enter an email address");
-          return;
-        }
-        await sendEmailOtpMutation.mutateAsync(email);
-      }
-    } catch (error) {
-      console.error(`OTP sending error for ${source}:`, error);
-      toast.error(`Failed to send OTP to ${source}`);
+    if (!collegeEmailPattern.test(email || "")) {
+      toast.error("Enter a valid email address.");
+      return;
     }
+    sendEmailOtpMutation.mutate(email);
   };
 
   const isLoading =
@@ -524,7 +519,7 @@ const StudentRegistrationForm = () => {
                     disabled={isLoading || emailVerified}
                     validation={{
                       pattern: {
-                        value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                        value: collegeEmailPattern,
                         message: "Invalid email address",
                       },
                     }}
@@ -534,12 +529,12 @@ const StudentRegistrationForm = () => {
                   {!emailVerified && (
                     <button
                       type="button"
-                      onClick={() => handleSendOtp("email")}
+                      onClick={handleSendOtp}
                       disabled={
                         isLoading ||
                         sendEmailOtpMutation.isPending ||
                         otpTimer > 0 ||
-                        !email
+                        !collegeEmailPattern.test(email || "")
                       }
                       className="whitespace-nowrap bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
                     >

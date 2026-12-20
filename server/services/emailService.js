@@ -1,3 +1,10 @@
+const rejectionCategories = {
+  400: "invalid request",
+  401: "authentication failed",
+  403: "sending forbidden",
+  429: "rate limited",
+};
+
 async function deliver({ to, bcc, subject, text, html }) {
   const recipients = bcc || [to];
   const allowed = process.env.DEMO_EMAIL_RECIPIENTS?.split(",").map(value => value.trim().toLowerCase());
@@ -18,7 +25,12 @@ async function deliver({ to, bcc, subject, text, html }) {
       body: JSON.stringify(message),
       signal: AbortSignal.timeout(15000),
     });
-    if (!response.ok) console.error("Email delivery rejected", response.status);
+    if (!response.ok) {
+      // Provider response bodies can contain addresses or parts of the message.
+      const category = rejectionCategories[response.status] ||
+        (response.status >= 500 ? "provider error" : "request rejected");
+      console.error("Email delivery rejected", response.status, category);
+    }
     return response.ok;
   } catch {
     console.error("Email provider unavailable");
