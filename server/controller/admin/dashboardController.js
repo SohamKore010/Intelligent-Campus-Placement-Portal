@@ -22,7 +22,7 @@ exports.dashboard = async (req, res) => {
     if (!admin) return res.status(404).json({ message: "Admin not found" });
 
     const months = enrollmentMonths(new Date());
-    const [campuses, faculty, students, active, registrations] = await Promise.all([
+    const [campuses, faculty, students, active, samples, registrations] = await Promise.all([
       University.aggregate([
         { $group: {
           _id: null,
@@ -33,6 +33,7 @@ exports.dashboard = async (req, res) => {
       Faculty.countDocuments(),
       Student.countDocuments(),
       Student.countDocuments({ "auth.status": "active", "auth.isDeactivated": { $ne: true } }),
+      Student.countDocuments({ isSample: true }),
       Student.aggregate([
         { $project: { registered: { $ifNull: ["$auth.registeredAt", "$createdAt"] } } },
         { $match: { registered: { $gte: new Date(months[0] + "-01T00:00:00+05:30") } } },
@@ -47,6 +48,7 @@ exports.dashboard = async (req, res) => {
     const enrollments = months.map(month => ({ month, count: counts.get(month) ?? 0 }));
     res.json({
       ...admin,
+      samples,
       insights: {
         universities: campuses[0]?.universities ?? 0,
         students,

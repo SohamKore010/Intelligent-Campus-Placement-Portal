@@ -1,6 +1,6 @@
+const { campus, isDemoSignup } = require("../../services/demoCampus");
 const { Student } = require("../../models/Student");
 const University = require("../../models/University");
-const { issueCode, verifyCode, consumeProof } = require("../../services/otpService");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
@@ -9,163 +9,57 @@ function normalizeEmail(value) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
 }
 
-exports.getMailOtP = async (req, res) => {
+// Student self-registration is confined to the demo campus. The typed name is display-only.
+exports.createStudentAccount = async (req, res) => {
+  const clean = value => typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
   const email = normalizeEmail(req.body.email);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+  const { password, universityId } = req.body;
+  const firstName = clean(req.body.firstName);
+  const lastName = clean(req.body.lastName);
+  const collegeName = clean(req.body.universityName) || (universityId === campus._id ? campus.name : "");
+  const phoneNumber = clean(req.body.phoneNumber);
+
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) || email.endsWith(".invalid")) {
     return res.status(400).json({ message: "Invalid email" });
   }
-  try {
-    if (await Student.exists({ "personal.collegeEmail": email })) {
-      return res.status(409).json({ message: "Student already registered" });
-    }
-    if (!(await issueCode(email))) {
-      return res.status(429).json({ message: "Wait two minutes before requesting another code." });
-    }
-    res.json({ message: "OTP sent to your email" });
-  } catch {
-    res.status(503).json({ message: "Unable to send verification email." });
+  if (universityId && universityId !== campus._id) {
+    return res.status(400).json({ message: "Self-registration is limited to the demo campus." });
   }
-};
-
-exports.verifyMailOtp = async (req, res) => {
-  try {
-    const email = normalizeEmail(req.body.email);
-    const verificationToken = await verifyCode(email, String(req.body.otp || ""));
-    if (!verificationToken) return res.status(401).json({ message: "Invalid or expired OTP" });
-    res.json({ verificationToken });
-  } catch {
-    res.status(503).json({ message: "Unable to verify OTP" });
+  if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60 ||
+      collegeName.length < 3 || collegeName.length > 100 || !/^\d{10}$/.test(phoneNumber)) {
+    return res.status(400).json({ message: "Check your name, university and 10-digit phone number." });
   }
-};
-
-exports.createStudentAccount = async (req, res) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
+  if (typeof password !== "string" || password.length < 8 || Buffer.byteLength(password) > 72 ||
+      !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^a-zA-Z0-9\s]/.test(password)) {
+    return res.status(400).json({ message: "Use 8–72 bytes with uppercase, lowercase, number and symbol." });
+  }
   try {
-    const {
-      firstName,
-      lastName,
-      email,
-      phoneNumber,
-      password,
-      universityId,
-      rollNumber,
-    } = req.body;
-
-    if (!(await consumeProof(normalizeEmail(email), req.body.verificationToken, session))) {
-      await session.abortTransaction();
-      return res.status(403).json({ message: "Please verify your email again." });
-    }
-
-    if (!email || !email.trim()) {
-      throw new Error("Email is required");
-    }
-
-    const existingEmail = await Student.findOne({
-      "personal.collegeEmail": email.toLowerCase().trim(),
-    });
-
-    if (existingEmail) {
-      throw new Error("Email already registered");
-    }
-
-    // Only check for duplicate roll number if one is provided
-    if (rollNumber && rollNumber.trim()) {
-      const normalizedRollNumber = rollNumber.toLowerCase().trim();
-      const existingRollNumber = await Student.findOne({
-        "academic.university": universityId,
-        "academic.rollNumber": normalizedRollNumber,
-      });
-
-      if (existingRollNumber) {
-        throw new Error("Roll number already exists for this university");
-      }
-    }
-
-    if (
-      !firstName ||
-      !lastName ||
-      !phoneNumber ||
-      !password ||
-      !universityId
-    ) {
-      throw new Error("All required fields must be provided");
-    }
-
-    const university = await University.findById(universityId).session(session);
-    if (!university) {
-      throw new Error("University not found");
-    }
-
     const student = new Student({
-      personal: {
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        phoneNumber: phoneNumber.trim(),
-        collegeEmail: email.toLowerCase().trim(),
-      },
-      academic: {
-        university: universityId,
-        rollNumber: rollNumber ? rollNumber.toLowerCase().trim() : null,
-      },
-      auth: {
-        password,
-        isProfileComplete: false,
-      },
+      personal: { firstName, lastName, phoneNumber, collegeEmail: email },
+      academic: { university: campus._id, collegeName },
+      auth: { password, emailVerified: false, isProfileComplete: false },
     });
-
-    await student.save({ session });
-    await university.updateOne(
-      { $push: { students: student._id } },
-      { session }
-    );
-
-    await session.commitTransaction();
-
-    res.status(201).json({
-      success: true,
-      message: "Student Account Created Successfully",
-      studentId: student._id,
+    await mongoose.connection.transaction(async session => {
+      const result = await University.updateOne(campus,
+        { $addToSet: { students: student._id } }, { session });
+      if (!result.matchedCount) throw new Error("Campus unavailable");
+      await student.save({ session });
     });
+    res.status(201).json({ success: true, message: "Student account created. Sign in with your password." });
   } catch (error) {
-    await session.abortTransaction();
-    console.error("Account creation error:", error);
-
-    let statusCode = 500;
-    let message = "Error creating student account";
-
     if (error.code === 11000) {
-      statusCode = 409;
-      message = "Duplicate entry found. Please check email and roll number.";
-    } else if (
-      error.message.includes("already registered") ||
-      error.message.includes("already exists")
-    ) {
-      statusCode = 409;
-      message = error.message;
-    } else if (error.message.includes("required")) {
-      statusCode = 400;
-      message = error.message;
-    } else if (error.message === "University not found") {
-      statusCode = 404;
-      message = error.message;
+      return res.status(409).json({ message: "Email already registered. Sign in instead." });
     }
-
-    res.status(statusCode).json({
-      success: false,
-      message,
-      error: error.message,
-    });
-  } finally {
-    session.endSession();
+    res.status(503).json({ message: "Registration unavailable. Please try again later." });
   }
 };
 
 exports.loginStudent = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = normalizeEmail(req.body.email);
+    const { password } = req.body;
 
-    if (!email || !password) {
+    if (!email || typeof password !== "string" || !password) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
@@ -174,6 +68,7 @@ exports.loginStudent = async (req, res) => {
 
     const student = await Student.findOne({
       "personal.collegeEmail": email,
+      isSample: { $ne: true },
     });
 
     if (!student) {
@@ -210,7 +105,7 @@ exports.loginStudent = async (req, res) => {
 
     await student.recordLogin();
     let url;
-    if (!student.auth.isProfileComplete) {
+    if (!student.auth.isProfileComplete && !isDemoSignup(student)) {
       url = "/student/complete-profile";
     } else {
       url = "/student/dashboard";

@@ -42,6 +42,7 @@ const universitySchema = new mongoose.Schema(
       type: String,
       required: [true, "Logo is required"],
     },
+    sampleLoadedAt: Date,
     faculties: [
       {
         type: mongoose.Schema.Types.ObjectId,

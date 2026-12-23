@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 
 // Draw the report directly so CSS color formats and viewport size cannot affect export.
-export function createAnalyticsPdf({ filters, totalStudents, totalPlaced, placementRate,
+export function createAnalyticsPdf({ samples, filters, totalStudents, totalPlaced, placementRate,
   averagePackage, placementStats, companyData, roleData, cgpaData, backlogData }) {
   const pdf = new jsPDF("p", "mm", "a4");
   const navy = "#172554";
@@ -17,7 +17,7 @@ export function createAnalyticsPdf({ filters, totalStudents, totalPlaced, placem
     text("CAMPUS PLACEMENTS", 16, 16, 9, accent, true);
     text(title, 16, 29, 19, navy, true);
     pdf.setDrawColor("#cbd5e1").line(16, 278, 194, 278);
-    text("Faculty analytics   /   Recorded offers only", 16, 286, 9, slate);
+    text(samples ? "Demo report   /   Includes " + samples + " fictional students" : "Faculty analytics   /   Recorded offers only", 16, 286, 9, slate);
     text(pdf.getNumberOfPages(), 194, 286, 9, slate, false, "right");
     y = 42;
   }

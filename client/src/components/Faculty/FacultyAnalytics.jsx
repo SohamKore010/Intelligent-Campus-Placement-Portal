@@ -125,7 +125,7 @@ const FacultyAnalytics = () => {
     try {
       setIsExporting(true);
       const pdf = createAnalyticsPdf({
-        filters, totalStudents, totalPlaced, placementRate, averagePackage,
+        filters, totalStudents, totalPlaced, placementRate, averagePackage, samples: analytics.samples,
         placementStats: safeAnalytics.placementStats,
         companyData, roleData, cgpaData, backlogData,
       });
@@ -341,6 +341,11 @@ const FacultyAnalytics = () => {
         </div>
       </motion.div>
 
+      {analytics.samples > 0 && (
+        <p className="mb-4 text-sm font-medium text-indigo-800">
+          This selection includes {analytics.samples.toLocaleString("en-IN")} fictional demo students.
+        </p>
+      )}
       {/* Filters */}
       <motion.div
         initial={{ y: 50, opacity: 0 }}

@@ -34,7 +34,7 @@ exports.completeUniversityData = async (req, res) => {
       .populate({
         path: "students",
         select:
-          "personal.firstName personal.lastName personal.collegeEmail personal.phoneNumber academic.rollNumber academic.degreeProgram academic.branch academic.section academic.graduationYear auth.isDeactivated auth.loginHistory auth.status auth.isProfileComplete",
+          "isSample personal.firstName personal.lastName personal.collegeEmail personal.phoneNumber academic.rollNumber academic.degreeProgram academic.branch academic.section academic.graduationYear auth.isDeactivated auth.loginHistory auth.status auth.isProfileComplete",
       })
       .lean();
 
@@ -79,7 +79,7 @@ exports.forgotPassword = async (req, res) => {
     } else if (role === "faculty") {
       user = await Faculty.findOne({ email });
     } else if (role === "student") {
-      user = await Student.findOne({ "personal.collegeEmail": email });
+      user = await Student.findOne({ "personal.collegeEmail": email, isSample: { $ne: true } });
 
     } else {
       return res.status(400).json({ error: "Invalid role" });
@@ -325,11 +325,13 @@ exports.getAllStudents = async (req, res) => {
         select: "name degreePrograms",
       })
       .select(
-        "_id personal.firstName personal.lastName academic.university academic.degreeProgram academic.branch academic.section academic.rollNumber personal.collegeEmail academic.graduationYear placement"
+        "_id isSample personal.firstName personal.lastName academic.collegeName academic.university academic.degreeProgram academic.branch academic.section academic.rollNumber personal.collegeEmail academic.graduationYear placement"
       );
 
     const mapStudent = (student) => ({
       id: student._id,
+      isSample: Boolean(student.isSample),
+      collegeName: student.academic.collegeName,
       name: `${student.personal.firstName} ${student.personal.lastName}`,
       degree: student.academic.degreeProgram,
       branch: student.academic.branch,

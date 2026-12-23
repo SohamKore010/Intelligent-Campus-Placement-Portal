@@ -260,6 +260,9 @@ const FacultyLogin = () => {
         >
           Faculty Login
         </motion.h2>
+        <p className="mb-5 text-center text-sm text-slate-600">
+          Faculty accounts are created by a university administrator. Ask them for your sign-in details.
+        </p>
         <FacultyLoginForm
           onSubmit={handleSubmit}
           isPending={loginMutation.isPending}

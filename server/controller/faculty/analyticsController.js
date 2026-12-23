@@ -92,6 +92,7 @@ exports.getAnalytics = async (req, res) => {
     // Get students matching the filters - only fetch needed fields
     const students = await Student.find(query)
       .select({
+        isSample: 1,
         "academic.graduationYear": 1,
         "academic.cgpa": 1,
         "academic.backlogs": 1,
@@ -127,6 +128,7 @@ function calculateAnalytics(students) {
   }
 
   return {
+    samples: students.filter(student => student.isSample).length,
     placementStats,
     cgpaRanges: calculateCgpaRanges(students),
     companyStats,

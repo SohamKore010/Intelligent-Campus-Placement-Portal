@@ -1,3 +1,4 @@
+import DemoSummary from "./DemoSummary";
 import React, { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useMutation } from "@tanstack/react-query";
@@ -199,7 +200,7 @@ const StudentLogin = () => {
   );
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white relative overflow-hidden p-4">
+    <div className="min-h-screen flex flex-col lg:flex-row gap-10 lg:gap-16 items-center justify-center bg-white relative p-5 sm:p-10">
       <DecorativeBackground />
       <motion.div
         initial={{ opacity: 0, y: -50 }}
@@ -262,6 +263,7 @@ const StudentLogin = () => {
           </p>
         </motion.div>
       </motion.div>
+      <DemoSummary />
     </div>
   );
 };

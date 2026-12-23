@@ -27,6 +27,7 @@ const placementSchema = new mongoose.Schema({
 
 const studentSchema = new mongoose.Schema(
   {
+    isSample: { type: Boolean, immutable: true },
     personal: {
       firstName: { type: String, required: true, trim: true },
       lastName: { type: String, required: true, trim: true },
@@ -148,7 +149,8 @@ const studentSchema = new mongoose.Schema(
     },
 
     auth: {
-      password: { type: String, required: true },
+      password: { type: String, required: function () { return !this.isSample; } },
+      emailVerified: Boolean,
       isProfileComplete: { type: Boolean, default: false },
       status: {
         type: String,
@@ -234,7 +236,7 @@ studentSchema.index(
 
 // Password hashing middleware
 studentSchema.pre("save", async function (next) {
-  if (!this.isModified("auth.password")) return next();
+  if (this.isSample || !this.isModified("auth.password")) return next();
   try {
     const salt = await bcrypt.genSalt(10);
     this.auth.password = await bcrypt.hash(this.auth.password, salt);

@@ -23,7 +23,7 @@ exports.dashboard = async (req, res) => {
 
     const batchYear = month < 6 ? year : year + 1;
     const students = await Student.find({ "academic.university": universityId })
-      .select("academic.graduationYear academic.backlogs academic.cgpa placement.offers.ctc")
+      .select("isSample academic.graduationYear academic.backlogs academic.cgpa placement.offers.ctc")
       .lean();
     const placementStats = placementStatsByYear(students);
     const batch = placementStats[batchYear];
@@ -39,6 +39,7 @@ exports.dashboard = async (req, res) => {
     return res.status(200).json({
       university,
       faculty,
+      samples: students.filter(student => student.isSample).length,
       studentInsights: {
         totalEligibleStudents,
         totalPlacedStudents: batch?.placedStudents ?? 0,

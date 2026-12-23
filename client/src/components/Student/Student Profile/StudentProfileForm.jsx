@@ -380,6 +380,9 @@ const StudentProfileForm = () => {
             {isUpdateMode ? "Update Profile" : "Complete Your Profile"}
           </h1>
 
+          <p className="mb-5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+            Demo portal. Use fictional details and sample files only. Never enter real ID numbers or upload personal documents.
+          </p>
           {!isUpdateMode && (
             <ProgressIndicator currentStep={currentStep} steps={steps} />
           )}

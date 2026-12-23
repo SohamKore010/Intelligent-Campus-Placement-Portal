@@ -12,7 +12,19 @@ exports.addFacultyData = async (req, res) => {
   const session = await mongoose.startSession();
   session.startTransaction();
   try {
-    const { name, email, role, phoneNumber, universityId } = req.body;
+    const { name, role, phoneNumber, universityId, initialPassword } = req.body;
+    const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    const manual = initialPassword !== undefined && initialPassword !== "";
+    if (manual && !["Admin", "Super Admin"].includes(req.user.role)) {
+      return res.status(403).json({ message: "Only administrators can set an initial password." });
+    }
+    if (manual && (typeof initialPassword !== "string" || initialPassword.trim().length < 12 ||
+        Buffer.byteLength(initialPassword) > 72)) {
+      return res.status(400).json({ message: "Use at least 12 characters and no more than 72 bytes." });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) || !["Head", "Coordinator"].includes(role)) {
+      return res.status(400).json({ message: "Check the faculty email and role." });
+    }
 
     // Check if faculty exists
     const existingFaculty = await Faculty.findOne({ email });
@@ -20,7 +32,7 @@ exports.addFacultyData = async (req, res) => {
       return res.status(400).json({ message: "Faculty already exists" });
     }
 
-    const defaultPassword = generateRandomPassword();
+    const defaultPassword = manual ? initialPassword : generateRandomPassword();
 
     // Create new faculty
     const newFaculty = new Faculty({
@@ -69,18 +81,21 @@ exports.addFacultyData = async (req, res) => {
 
     // Commit transaction
     await session.commitTransaction();
+    if (manual) {
+      return res.status(201).json({
+        success: true, passwordSet: true, emailSent: false,
+        message: "Faculty created. Sign in with the password you set. No email was sent.",
+      });
+    }
     const emailSent = await sendFacultyAccountCreationMail(email, defaultPassword, name);
 
     res
       .status(201)
       .json({ success: true, emailSent, message: "Faculty added successfully" });
   } catch (error) {
-    await session.abortTransaction();
-    console.error(error);
-    res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-      error: error.message,
+    if (session.inTransaction()) await session.abortTransaction();
+    res.status(error.code === 11000 ? 409 : 500).json({
+      success: false, message: error.code === 11000 ? "Faculty already exists" : "Unable to create faculty",
     });
   } finally {
     session.endSession();

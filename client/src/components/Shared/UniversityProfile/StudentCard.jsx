@@ -182,7 +182,7 @@ const StudentCard = ({ student, universityId }) => {
                   : "bg-green-100 text-green-800"
               }`}
             >
-              {isDeactivated ? "Inactive" : "Active"}
+              {student.isSample ? "Demo" : isDeactivated ? "Inactive" : "Active"}
             </span>
           </div>
         </div>
@@ -253,7 +253,7 @@ const StudentCard = ({ student, universityId }) => {
         </div>
 
         {/* Action Buttons - Keep existing code */}
-        {hasAdminAccess && (
+        {hasAdminAccess && !student.isSample && (
           <div className="mt-6 pt-4 border-t border-gray-200">
             <div className="flex flex-wrap gap-2">
               <button

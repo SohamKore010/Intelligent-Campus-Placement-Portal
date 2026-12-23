@@ -94,7 +94,7 @@ const AcademicInfoStep = ({ control, errors, currentValues, watch }) => {
         <Controller
           control={control}
           name="academic.collegeName"
-          defaultValue={currentValues?.university?.name || ""}
+          defaultValue={currentValues?.collegeName || currentValues?.university?.name || ""}
           render={({ field }) => (
             <input
               {...field}

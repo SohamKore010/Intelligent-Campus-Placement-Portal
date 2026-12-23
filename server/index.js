@@ -14,6 +14,7 @@ const { connectDB } = require("./config/db.js");
 
 const { scheduleProfileUpdateReminders } = require("./services/cronJobs");
 
+const demoCampus = require("./services/demoCampus");
 const app = express();
 
 app.use(cors({ origin: `${process.env.CLIENT_URL}`, credentials: true }));
@@ -26,12 +27,13 @@ app.get("/health", (req, res) => {
 });
 
 const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30 });
-app.use(["/student/login", "/faculty/login", "/admin/login", "/student/verify-otp/email"], authLimit);
-app.use(["/student/verify-email/otp", "/forgot-password"], rateLimit({
+app.use(["/student/login", "/faculty/login", "/admin/login"], authLimit);
+app.use(["/student/register", "/forgot-password"], rateLimit({
   windowMs: 15 * 60 * 1000, limit: 6,
   message: { message: "Too many email requests. Please try again later." },
 }));
 
+app.get("/demo/summary", demoCampus.demoSummary);
 app.use("/admin", AdminRoutes);
 app.use("/faculty", FacultyRoutes);
 app.use("/student", StudentRoutes);
@@ -52,6 +54,11 @@ async function start() {
   }
   await connectDB();
   if (process.env.INITIAL_ADMIN_PASSWORD) await require("./seedAdmin")();
+  try {
+    await demoCampus.seedDemoCampus();
+  } catch (error) {
+    console.error("Demo import rolled back", error.name, error.code);
+  }
   if (process.env.PROFILE_REMINDERS === "enabled") scheduleProfileUpdateReminders();
   const port = process.env.PORT || 5000;
   app.listen(port, () => console.log("Listening on port", port));

@@ -580,6 +580,7 @@ const StudentList = () => {
               <div className="flex-1">
                 <h3 className="text-lg font-semibold text-gray-800 break-words">
                   {student?.name || "Not Specified by the User"}
+                  {student?.isSample && <span className="ml-2 text-xs font-medium text-indigo-700">Demo</span>}
                 </h3>
                 <p className="text-gray-600">
                   {student?.rollNumber || "Not Specified by the User"}
@@ -597,6 +598,9 @@ const StudentList = () => {
                 <span className="font-medium">Email:</span>{" "}
                 {student?.email || "Not Specified by the User"}
               </p>
+              {student?.collegeName && student.collegeName !== student.university && (
+                <p className="text-gray-600 break-words">Self-reported college · {student.collegeName}</p>
+              )}
               {isAdminRole && (
                 <p className="text-gray-600">
                   <span className="font-medium">University:</span>{" "}

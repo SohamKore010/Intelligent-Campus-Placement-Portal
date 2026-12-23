@@ -1,3 +1,4 @@
+const { isDemoSignup } = require("../../services/demoCampus");
 const mongoose = require("mongoose");
 const University = mongoose.model("University");
 
@@ -23,8 +24,10 @@ exports.getStudentDashboard = async (req, res) => {
     res.status(200).json({
       student: {
         name,
+        demoSignup: isDemoSignup(student),
         email: student.personal?.collegeEmail,
         rollNumber: student.academic?.rollNumber,
+        collegeName: student.academic?.collegeName,
         branch: student.academic?.branch,
         program: student.academic?.degreeProgram,
         predictions: student.predictions,

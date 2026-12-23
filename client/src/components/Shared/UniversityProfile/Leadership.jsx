@@ -52,7 +52,7 @@ const Leadership = ({ headFaculty, coordinators, universityId }) => {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries(["university", universityId]);
-      if (data.emailSent) toast.success(data.message);
+      if (data.passwordSet || data.emailSent) toast.success(data.message);
       else toast.warning("Faculty account created. Invitation email failed. Do not add this person again.");
       reset();
       setIsAddFacultyModalOpen(false);
@@ -192,7 +192,7 @@ const Leadership = ({ headFaculty, coordinators, universityId }) => {
         <Modal
           title="Add New Faculty"
           onClose={() => {
-            if (!addFacultyMutation.isLoading) {
+            if (!addFacultyMutation.isPending) {
               reset();
               setIsAddFacultyModalOpen(false);
             }
@@ -284,26 +284,42 @@ const Leadership = ({ headFaculty, coordinators, universityId }) => {
                 <option value="Coordinator">Coordinator</option>
               </select>
             </div>
+            <div>
+              <label htmlFor="faculty-initial" className="block text-sm font-medium text-gray-700">
+                Initial password (optional)
+              </label>
+              <input id="faculty-initial" type="password" autoComplete="new-password"
+                placeholder="At least 12 characters"
+                className="mt-1 block w-full rounded-md border border-gray-300 p-2"
+                {...register("initialPassword", {
+                  validate: value => !value || (value.trim().length >= 12 && new TextEncoder().encode(value).length <= 72)
+                    || "Use at least 12 characters and no more than 72 bytes.",
+                })} />
+              <p className="mt-1 text-sm text-gray-600">
+                Set a password for immediate sign-in without email. Leave blank to send an invitation.
+              </p>
+              {errors.initialPassword && <p className="text-sm text-red-600">{errors.initialPassword.message}</p>}
+            </div>
             <div className="flex justify-end gap-4">
               <button
                 type="button"
                 onClick={() => {
-                  if (!addFacultyMutation.isLoading) {
+                  if (!addFacultyMutation.isPending) {
                     reset();
                     setIsAddFacultyModalOpen(false);
                   }
                 }}
-                disabled={addFacultyMutation.isLoading}
+                disabled={addFacultyMutation.isPending}
                 className="px-4 py-2 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={addFacultyMutation.isLoading}
+                disabled={addFacultyMutation.isPending}
                 className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
               >
-                {addFacultyMutation.isLoading ? (
+                {addFacultyMutation.isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Adding...

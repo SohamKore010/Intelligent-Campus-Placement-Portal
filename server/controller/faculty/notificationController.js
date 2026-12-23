@@ -13,7 +13,7 @@ exports.sendEmailNotification = async (req, res) => {
       });
     }
 
-    const students = await Student.find({ _id: { $in: studentIds }, "academic.university": req.faculty.university }).select(
+    const students = await Student.find({ isSample: { $ne: true }, "auth.emailVerified": { $ne: false }, _id: { $in: studentIds }, "academic.university": req.faculty.university }).select(
       "personal.collegeEmail"
     );
 

@@ -1,716 +1,93 @@
-import React, { useState, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useForm, Controller } from "react-hook-form";
-import { Eye, EyeOff, CheckCircle, XCircle } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import Select from "react-select";
-import BackButton from "../Global/BackButton";
-import { PiStudentBold } from "react-icons/pi";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 import { toast } from "react-toastify";
+import DecorativeBackground from "./Login/DecorativeBackground";
 
-import countryCodes from "../../Constants/countryCode.json";
-import LoadingOverlay from "../Global/LoadingOverlay";
+function Field({ label, name, type = "text", ...options }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div>
+      <label htmlFor={name} className="text-sm font-medium text-slate-700">{label}</label>
+      <div className="relative mt-1">
+        <input id={name} name={name} required type={visible ? "text" : type}
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          {...options} />
+        {type === "password" && (
+          <button type="button" className="absolute inset-y-0 right-3 text-slate-500"
+            aria-label={(visible ? "Hide " : "Show ") + label.toLowerCase()}
+            onClick={() => setVisible(!visible)}>
+            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
-const collegeEmailPattern = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
-
-const checkPasswordStrength = (password) => {
-  // Explicitly check for empty or null password
-  if (!password || password.trim() === "") {
-    return {
-      length: false,
-      uppercase: false,
-      lowercase: false,
-      number: false,
-      specialChar: false,
-    };
-  }
-
-  return {
-    length: password.length >= 8,
-    uppercase: /[A-Z]/.test(password),
-    lowercase: /[a-z]/.test(password),
-    number: /[0-9]/.test(password),
-    specialChar: /[!@#$%^&*(),.?":{}|<>]/.test(password),
-  };
-};
-
-const FormInput = React.memo(
-  ({
-    control,
-    name,
-    type,
-    label,
-    disabled,
-    placeholder,
-    validation = {},
-    showPassword,
-    onTogglePassword,
-    children,
-    hideError = false,
-  }) => (
-    <Controller
-      control={control}
-      name={name}
-      rules={{
-        required: `${label} is required`,
-        ...validation,
-      }}
-      render={({ field, fieldState: { error } }) => (
-        <div className="flex flex-col">
-          <label
-            htmlFor={name}
-            className="block text-sm font-medium text-gray-700 mb-1"
-          >
-            {label}
-          </label>
-          <div className="relative">
-            {children ? (
-              children({ field, error })
-            ) : (
-              <input
-                {...field}
-                type={showPassword ? "text" : type}
-                id={name}
-                className={`block w-full px-3 py-2 bg-gray-50 border ${
-                  error ? "border-red-500" : "border-gray-300"
-                } rounded-md text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-colors duration-300`}
-                placeholder={placeholder}
-                disabled={disabled}
-              />
-            )}
-            {type === "password" && onTogglePassword && (
-              <button
-                type="button"
-                onClick={onTogglePassword}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
-              >
-                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-              </button>
-            )}
-          </div>
-          {!hideError && error && (
-            <p className="text-sm text-red-500 mt-1">{error.message}</p>
-          )}
-        </div>
-      )}
-    />
-  )
-);
-
-const customSelectStyles = {
-  control: (base, state) => ({
-    ...base,
-    borderColor: state.isFocused ? "rgb(168, 85, 247)" : base.borderColor,
-    boxShadow: state.isFocused ? "0 0 0 2px rgba(168, 85, 247, 0.5)" : null,
-    "&:hover": {
-      borderColor: state.isFocused ? "rgb(168, 85, 247)" : base.borderColor,
-    },
-    marginTop: "0.25rem",
-    backgroundColor: "rgb(249, 250, 251)",
-  }),
-  option: (base, state) => ({
-    ...base,
-    backgroundColor: state.isSelected
-      ? "rgb(168, 85, 247)"
-      : base.backgroundColor,
-    color: state.isSelected ? "white" : base.color,
-    "&:hover": {
-      backgroundColor: state.isSelected
-        ? "rgb(168, 85, 247)"
-        : "rgba(168, 85, 247, 0.1)",
-    },
-  }),
-};
-
-const StudentRegistrationForm = () => {
+export default function StudentRegistrationForm() {
   const navigate = useNavigate();
-  const [otpVerificationMode, setOtpVerificationMode] = useState(null);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpTimer, setOtpTimer] = useState(0);
-  const [emailVerified, setEmailVerified] = useState(false);
-  
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [verificationToken, setVerificationToken] = useState("");
-  const [passwordStrength, setPasswordStrength] = useState({
-    length: false,
-    uppercase: false,
-    lowercase: false,
-    number: false,
-    specialChar: false,
-  });
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
 
-  const timerRef = useRef(null);
-
-  const {
-    control,
-    handleSubmit,
-    watch,
-    setError,
-    formState: { isSubmitting },
-  } = useForm({
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      email: "",
-      phoneNumber: "",
-      emailOtp: "",
-      password: "",
-      confirmPassword: "",
-      university: null,
-    },
-    mode: "onBlur",
-  });
-
-  // Watch form fields
-  const email = watch("email");
-  const phoneNumber = watch("phoneNumber");
-  const password = watch("password");
-
-  const formatTime = (totalSeconds) => {
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
-  };
-
-  useEffect(() => {
-    const storedTimerEnd = localStorage.getItem("otpTimerEnd");
-    if (storedTimerEnd) {
-      const remainingTime = Math.max(
-        0,
-        Math.ceil((Number(storedTimerEnd) - Date.now()) / 1000)
-      );
-      if (remainingTime > 0) {
-        setOtpSent(true);
-        setOtpTimer(remainingTime);
-        setOtpVerificationMode("email");
-      } else {
-        localStorage.removeItem("otpTimerEnd");
-      }
+  async function register(event) {
+    event.preventDefault();
+    if (pending) return;
+    const { confirm, ...data } = Object.fromEntries(new FormData(event.currentTarget));
+    if (data.password !== confirm) return setError("The passwords don’t match.");
+    if (!/[a-z]/.test(data.password) || !/[A-Z]/.test(data.password) ||
+        !/[0-9]/.test(data.password) || !/[^a-zA-Z0-9\s]/.test(data.password) ||
+        new TextEncoder().encode(data.password).length > 72) {
+      return setError("Use uppercase and lowercase letters, a number and a symbol. Maximum 72 bytes.");
     }
-  }, []);
-
-  useEffect(() => {
-    if (otpSent && otpTimer > 0) {
-      // Start timer on first call
-      if (otpTimer === 120) {
-        localStorage.setItem(
-          "otpTimerEnd",
-          (Date.now() + otpTimer * 1000).toString()
-        );
-      }
-
-      timerRef.current = setInterval(() => {
-        setOtpTimer((prev) => {
-          if (prev <= 1) {
-            clearInterval(timerRef.current);
-            localStorage.removeItem("otpTimerEnd");
-            setOtpSent(false);
-            setOtpVerificationMode(null);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-
-      return () => clearInterval(timerRef.current);
-    }
-  }, [otpSent, otpTimer]);
-
-  useEffect(() => {
-    if (password && password.trim() !== "") {
-      setPasswordStrength(checkPasswordStrength(password));
-    } else {
-      setPasswordStrength({
-        length: false,
-        uppercase: false,
-        lowercase: false,
-        number: false,
-        specialChar: false,
-      });
-    }
-  }, [password]);
-
-  const { data: universitiesResponse, isLoading: isLoadingUniversities } =
-    useQuery({
-      queryKey: ["universities"],
-      queryFn: async () => {
-        const response = await fetch(
-          `${import.meta.env.VITE_SERVER_API_URL}/universities`
-        );
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || "Failed to fetch universities");
-        }
-        const data = await response.json();
-        return data.universities;
-      },
-      onError: (error) => {
-        toast.error("Failed to load universities: " + error.message);
-      },
-    });
-
-  // Get the universities array from the response
-  const universities = universitiesResponse || [];
-
-  const resetOtpStates = () => {
-    setOtpSent(false);
-    setOtpTimer(0);
-    setOtpVerificationMode(null);
-    localStorage.removeItem("otpTimerEnd");
-  };
-
-  const sendEmailOtpMutation = useMutation({
-    mutationFn: async (email) => {
-      const response = await fetch(
-        `${import.meta.env.VITE_SERVER_API_URL}/student/verify-email/otp`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to send Email OTP");
-      }
-
-      return response.json();
-    },
-    onSuccess: () => {
-      setOtpSent(true);
-      setOtpTimer(120);
-      setOtpVerificationMode("email");
-    },
-    onError: (error) => {
-      toast.error(error.message || "Unable to send verification email.");
-    },
-  });
-
-  const verifyOtpMutation = useMutation({
-    mutationFn: async (data) => {
-      const verifyEndpoint = "/student/verify-otp/email";
-
-      const response = await fetch(
-        `${import.meta.env.VITE_SERVER_API_URL}${verifyEndpoint}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            otp: data.otp,
-            email: watch("email"),
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "OTP verification failed");
-      }
-
-      return response.json();
-    },
-    onSuccess: ({ verificationToken }) => {
-      setVerificationToken(verificationToken);
-      setEmailVerified(true);
-      resetOtpStates();
-    },
-    onError: (error) => {
-      setError("emailOtp", {
-        type: "manual",
-        message: error.message,
-      });
-      toast.error(error.message);
-    },
-  });
-
-  // Registration mutation
-  const registrationMutation = useMutation({
-    mutationFn: async (data) => {
-      const requestBody = {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
-        phoneNumber: data.phoneNumber,
-        password: data.password,
-        universityId: data.university.value,
-        verificationToken,
-      };
-
-      try {
-        const response = await fetch(
-          `${import.meta.env.VITE_SERVER_API_URL}/student/register`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              // Add any required headers here, like CORS headers if needed
-              Accept: "application/json",
-            },
-            body: JSON.stringify(requestBody),
-          }
-        );
-
-        const responseText = await response.text();
-
-        let responseData;
-        try {
-          responseData = JSON.parse(responseText);
-        } catch (e) {
-          console.error("Failed to parse response as JSON:", e);
-          throw new Error(
-            "Server returned invalid JSON. Response: " +
-              (responseText.substring(0, 100) + "...")
-          );
-        }
-
-        if (!response.ok) {
-          if (response.status === 403) {
-            setEmailVerified(false);
-            setVerificationToken("");
-          }
-          throw new Error(responseData.message || "Registration failed");
-        }
-
-        return responseData;
-      } catch (error) {
-        if (error.message.includes("Failed to fetch")) {
-          throw new Error(
-            "Unable to connect to the server. Please check your internet connection."
-          );
-        }
-        throw error;
-      }
-    },
-    onSuccess: () => {
-      toast.success("Registration successful!");
-      navigate("/login/student");
-    },
-    onError: (error) => {
-      console.error("Registration Error:", error);
-      toast.error(error.message || "Registration failed");
-    },
-  });
-
-  const onSubmit = async (data) => {
+    setPending(true);
+    setError("");
     try {
-      // Pre-submission validation
-      if (!emailVerified) {
-        toast.error("Please verify your email address");
-        return;
-      }
-
-      if (data.password !== data.confirmPassword) {
-        setError("confirmPassword", {
-          type: "manual",
-          message: "Passwords do not match",
-        });
-        return;
-      }
-
-      if (Object.values(passwordStrength).some((v) => !v)) {
-        toast.error("Please ensure your password meets all requirements");
-        return;
-      }
-
-      await registrationMutation.mutateAsync(data);
-    } catch (error) {
-      console.error("Form Submission Error:", error);
+      const response = await fetch(import.meta.env.VITE_SERVER_API_URL + "/student/register", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+      });
+      const result = await response.json();
+      if (!response.ok) return setError(result.message || "Unable to register.");
+      toast.success("Account created. Sign in with your email and password.");
+      navigate("/login/student", { replace: true });
+    } catch {
+      setError("The server is unavailable. Please try again in a minute.");
+    } finally {
+      setPending(false);
     }
-  };
-
-  const handleSendOtp = () => {
-    if (otpTimer > 0) {
-      toast.error(
-        `Please wait ${formatTime(otpTimer)} before requesting another OTP`
-      );
-      return;
-    }
-    if (!collegeEmailPattern.test(email || "")) {
-      toast.error("Enter a valid email address.");
-      return;
-    }
-    sendEmailOtpMutation.mutate(email);
-  };
-
-  const isLoading =
-    isSubmitting ||
-    sendEmailOtpMutation.isPending ||
-    registrationMutation.isPending ||
-    verifyOtpMutation.isPending;
-
-  if (isLoadingUniversities) {
-    return <LoadingOverlay />;
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white p-4">
-      <motion.div
-        initial={{ opacity: 0, y: -50 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="bg-white p-4 sm:p-6 md:p-8 rounded-lg shadow-xl w-full max-w-md mx-auto"
-      >
-        <BackButton />
-        <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full mx-auto mb-4 sm:mb-6 flex items-center justify-center">
-          <PiStudentBold className="text-white text-3xl sm:text-4xl" />
-        </div>
-        <h2 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6 text-center text-gray-800">
-          Student Registration
-        </h2>
-
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="space-y-4 sm:space-y-6"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormInput
-              control={control}
-              name="firstName"
-              type="text"
-              label="First Name"
-              placeholder="Enter first name"
-              disabled={isLoading}
-            />
-            <FormInput
-              control={control}
-              name="lastName"
-              type="text"
-              label="Last Name"
-              placeholder="Enter last name"
-              disabled={isLoading}
-            />
+    <main className="relative flex min-h-screen items-center justify-center bg-white p-4 sm:p-8">
+      <DecorativeBackground />
+      <section className="relative w-full max-w-lg rounded-2xl border border-slate-100 bg-white p-6 shadow-xl sm:p-8">
+        <Link className="text-sm font-medium text-indigo-700" to="/login/student">← Student login</Link>
+        <h1 className="mt-4 text-2xl font-bold text-slate-900">Create a student account</h1>
+        <p className="mt-2 text-sm text-slate-600">Use fictional details for this demo. You’ll sign in with your email and password.</p>
+        <form className="mt-6 space-y-4" onSubmit={register}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field name="firstName" label="First name" maxLength={60} />
+            <Field name="lastName" label="Last name" maxLength={60} />
           </div>
-
-          <FormInput
-            control={control}
-            name="university"
-            label="University"
-            disabled={isLoading}
-          >
-            {({ field }) => (
-              <Select
-                {...field}
-                options={universities.map((uni) => ({
-                  value: uni._id,
-                  label: uni.name,
-                }))}
-                placeholder="Select your university"
-                styles={customSelectStyles}
-                isDisabled={isLoading}
-                noOptionsMessage={() => "No universities available"}
-                className="w-full"
-              />
-            )}
-          </FormInput>
-
-          <div className="space-y-4">
-            <div className="flex flex-col space-y-4">
-              <div className="flex items-start space-x-2">
-                <div className="flex-grow">
-                  <FormInput
-                    control={control}
-                    name="email"
-                    type="email"
-                    label="College Email"
-                    placeholder="Enter your email"
-                    disabled={isLoading || emailVerified}
-                    validation={{
-                      pattern: {
-                        value: collegeEmailPattern,
-                        message: "Invalid email address",
-                      },
-                    }}
-                  />
-                </div>
-                <div className="pt-7">
-                  {!emailVerified && (
-                    <button
-                      type="button"
-                      onClick={handleSendOtp}
-                      disabled={
-                        isLoading ||
-                        sendEmailOtpMutation.isPending ||
-                        otpTimer > 0 ||
-                        !collegeEmailPattern.test(email || "")
-                      }
-                      className="whitespace-nowrap bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {sendEmailOtpMutation.isPending
-                        ? "Sending..."
-                        : otpTimer > 0
-                        ? `Retry (${formatTime(otpTimer)})`
-                        : "Send OTP"}
-                    </button>
-                  )}
-                  {emailVerified && (
-                    <div className="flex items-center text-green-500">
-                      <CheckCircle size={20} className="mr-1" />
-                      <span className="text-sm">Verified</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {otpSent && otpVerificationMode === "email" && (
-                <div className="flex items-start space-x-2">
-                  <div className="flex-grow">
-                    <FormInput
-                      control={control}
-                      name="emailOtp"
-                      type="text"
-                      label="Email OTP"
-                      placeholder="Enter OTP sent to your email"
-                      disabled={isLoading}
-                      validation={{
-                        pattern: {
-                          value: /^[0-9]{6}$/,
-                          message: "Invalid OTP format",
-                        },
-                      }}
-                    />
-                  </div>
-                  <div className="pt-7">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        verifyOtpMutation.mutate({ otp: watch("emailOtp") })
-                      }
-                      disabled={isLoading || !watch("emailOtp")}
-                      className="whitespace-nowrap bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      Verify
-                    </button>
-                  </div>
-                </div>
-              )}
-              {otpSent && otpVerificationMode === "email" && (
-                <p className="text-sm text-gray-500 -mt-2">
-                  OTP will expire in {formatTime(otpTimer)}
-                </p>
-              )}
-            </div>
+          <div>
+            <Field name="universityName" label="University or college name" minLength={3} maxLength={100}
+              placeholder="Type your university name" autoComplete="organization" />
+            <p className="mt-1 text-xs text-slate-500">Your profile displays this name. Your account belongs to Demo University.</p>
           </div>
-
-          <div className="space-y-4">
-            <div className="flex flex-col space-y-4">
-              <div className="flex items-start space-x-2">
-                <div className="flex-grow">
-                  <FormInput
-                    control={control}
-                    name="phoneNumber"
-                    type="tel"
-                    label="Phone Number"
-                    placeholder="Enter phone number"
-                    disabled={isLoading}
-                    validation={{
-                      pattern: {
-                        value: /^[0-9]{10}$/,
-                        message: "Invalid phone number",
-                      },
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
+          <Field name="email" label="Student email" type="email" autoComplete="username" maxLength={254} />
+          <Field name="phoneNumber" label="Phone number" type="tel" inputMode="numeric" pattern="[0-9]{10}"
+            title="Enter 10 digits" maxLength={10} placeholder="10 digits" />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field name="password" label="Password" type="password" autoComplete="new-password" minLength={8} maxLength={72} />
+            <Field name="confirm" label="Confirm password" type="password" autoComplete="new-password" minLength={8} maxLength={72} />
           </div>
-
-          <FormInput
-            control={control}
-            name="password"
-            type="password"
-            label="Password"
-            placeholder="Create a strong password"
-            disabled={isLoading}
-            showPassword={showPassword}
-            onTogglePassword={() => setShowPassword(!showPassword)}
-          />
-
-          <div className="text-sm space-y-1">
-            <div className="flex items-center">
-              {passwordStrength.length ? (
-                <CheckCircle size={16} className="text-green-500 mr-2" />
-              ) : (
-                <XCircle size={16} className="text-red-500 mr-2" />
-              )}
-              At least 8 characters long
-            </div>
-            <div className="flex items-center">
-              {passwordStrength.uppercase ? (
-                <CheckCircle size={16} className="text-green-500 mr-2" />
-              ) : (
-                <XCircle size={16} className="text-red-500 mr-2" />
-              )}
-              Contains uppercase letter
-            </div>
-            <div className="flex items-center">
-              {passwordStrength.lowercase ? (
-                <CheckCircle size={16} className="text-green-500 mr-2" />
-              ) : (
-                <XCircle size={16} className="text-red-500 mr-2" />
-              )}
-              Contains lowercase letter
-            </div>
-            <div className="flex items-center">
-              {passwordStrength.number ? (
-                <CheckCircle size={16} className="text-green-500 mr-2" />
-              ) : (
-                <XCircle size={16} className="text-red-500 mr-2" />
-              )}
-              Contains number
-            </div>
-            <div className="flex items-center">
-              {passwordStrength.specialChar ? (
-                <CheckCircle size={16} className="text-green-500 mr-2" />
-              ) : (
-                <XCircle size={16} className="text-red-500 mr-2" />
-              )}
-              Contains special character
-            </div>
-          </div>
-
-          <FormInput
-            control={control}
-            name="confirmPassword"
-            type="password"
-            label="Confirm Password"
-            placeholder="Confirm your password"
-            disabled={isLoading}
-            showPassword={showConfirmPassword}
-            onTogglePassword={() =>
-              setShowConfirmPassword(!showConfirmPassword)
-            }
-          />
-
-          {(sendEmailOtpMutation.error ||
-            registrationMutation.error) && (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="text-red-500 text-sm text-center"
-            >
-              {sendEmailOtpMutation.error?.message ||
-                registrationMutation.error?.message}
-            </motion.p>
-          )}
-
-          <button
-            type="submit"
-            disabled={
-              !emailVerified ||
-              isLoading ||
-              Object.values(passwordStrength).some((v) => !v)
-            }
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLoading ? "Processing..." : "Create Account"}
+          <p className="text-xs text-slate-600">Use 8 or more characters, uppercase and lowercase letters, a number and a symbol.</p>
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          <button disabled={pending} className="w-full rounded-lg bg-indigo-600 py-3 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
+            {pending ? "Creating account…" : "Create account"}
           </button>
         </form>
-      </motion.div>
-    </div>
+      </section>
+    </main>
   );
-};
-
-export default StudentRegistrationForm;
+}

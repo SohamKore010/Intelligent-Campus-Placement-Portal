@@ -8,8 +8,6 @@ const verifyTokenAndRole = require("../../middleware/Student/verifyTokenAndRole"
 const isProfileComplete = require("../../middleware/Student/isProfileComplete");
 const predictionController = require("../../controller/student/predictionController");
 
-router.post("/verify-email/otp", loginAndRegisterController.getMailOtP);
-router.post("/verify-otp/email", loginAndRegisterController.verifyMailOtp);
 router.post("/register", loginAndRegisterController.createStudentAccount);
 router.post("/login", loginAndRegisterController.loginStudent);
 router.get(

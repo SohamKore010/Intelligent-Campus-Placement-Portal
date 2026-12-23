@@ -7,6 +7,7 @@ const rejectionCategories = {
 
 async function deliver({ to, bcc, subject, text, html }) {
   const recipients = bcc || [to];
+  if (recipients.some(email => /\.invalid$/i.test(String(email).trim()))) return false;
   const allowed = process.env.DEMO_EMAIL_RECIPIENTS?.split(",").map(value => value.trim().toLowerCase());
   if (allowed && recipients.some(email => !allowed.includes(String(email).toLowerCase()))) {
     return false;
@@ -531,111 +532,6 @@ Campus Recruitment Gateway`,
           
           <p>Best regards,</p>
           <p>Campus Recruitment Gateway</p>
-        </div>
-      </body>
-      </html>
-    `,
-  };
-
-  return deliver(mailOptions);
-};
-
-exports.sendOTPMail = async (to, otp) => {
-  const mailOptions = {
-    to: to,
-    subject: "Your One-Time Password (OTP) for Verification",
-    text: `Dear User,
-
-Your One-Time Password (OTP) for verification is: ${otp}
-
-This OTP is valid for 2 minutes. Please do not share this code with anyone.
-
-If you did not request this OTP, please ignore this email or contact our support team.
-
-Best regards,
-Campus Recruitment Gateway`,
-    html: `
-      <!DOCTYPE html>
-      <html lang="en">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>One-Time Password (OTP) Verification</title>
-        <style>
-          body {
-            font-family: 'Arial', sans-serif;
-            background-color: #f4f4f4;
-            margin: 0;
-            padding: 0;
-            line-height: 1.6;
-          }
-          .email-container {
-            max-width: 600px;
-            margin: 20px auto;
-            background-color: white;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-          }
-          .email-header {
-            background-color: #6366F1;
-            color: white;
-            padding: 20px;
-            text-align: center;
-          }
-          .email-body {
-            padding: 30px;
-          }
-          .otp-code {
-            background-color: #F0F4F8;
-            border-left: 4px solid #6366F1;
-            padding: 15px;
-            text-align: center;
-            font-size: 24px;
-            letter-spacing: 5px;
-            margin: 20px 0;
-            color: #2D3748;
-            font-weight: bold;
-          }
-          .email-footer {
-            background-color: #F7FAFC;
-            padding: 15px;
-            text-align: center;
-            font-size: 12px;
-            color: #718096;
-          }
-          .security-note {
-            background-color: #EDF2F7;
-            border-radius: 5px;
-            padding: 10px;
-            margin-top: 20px;
-            font-size: 14px;
-            color: #4A5568;
-          }
-        </style>
-      </head>
-      <body>
-        <div class="email-container">
-          <div class="email-header">
-            <h1>OTP Verification</h1>
-          </div>
-          <div class="email-body">
-            <p>Dear User,</p>
-            <p>To complete your verification, please use the One-Time Password (OTP) below:</p>
-            
-            <div class="otp-code">
-              ${otp}
-            </div>
-            
-            <p>This OTP is valid for <strong>2 minutes</strong>. Please do not share this code with anyone.</p>
-            
-            <div class="security-note">
-              <strong>Security Note:</strong> We will never ask you to share your OTP. Keep it confidential.
-            </div>
-          </div>
-          <div class="email-footer">
-            © 2025 Campus Recruitment Gateway. All rights reserved.
-          </div>
         </div>
       </body>
       </html>

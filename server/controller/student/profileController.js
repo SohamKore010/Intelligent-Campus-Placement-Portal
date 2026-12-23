@@ -53,7 +53,7 @@ exports.updateStudentProfile = async (req, res) => {
   const obsolete = [];
   try {
     const data = JSON.parse(req.body.profileData);
-    // Keep verified email, university, role, offers and stored file paths server-controlled.
+    // Keep the login email, university, role, offers and stored file paths server-controlled.
     const fields = {
       personal: ["firstName", "lastName", "phoneNumber", "personalEmail", "gender", "religion",
         "caste", "dateOfBirth", "address"],

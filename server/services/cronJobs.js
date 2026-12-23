@@ -17,7 +17,7 @@ async function sendDueReminders(date = new Date()) {
   const { year, month, day, hour } = Object.fromEntries(local.map(({ type, value }) => [type, value]));
   if (!["01", "15"].includes(day) || Number(hour) < 10) return;
 
-  const students = Student.find({ "auth.status": "active", "auth.isDeactivated": false })
+  const students = Student.find({ isSample: { $ne: true }, "auth.emailVerified": { $ne: false }, "auth.status": "active", "auth.isDeactivated": false })
     .select("personal.collegeEmail personal.firstName").cursor();
   for await (const student of students) {
     const id = [year, month, day, student.id].join("-");

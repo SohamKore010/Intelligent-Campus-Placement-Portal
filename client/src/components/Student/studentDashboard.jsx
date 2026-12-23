@@ -91,6 +91,15 @@ const StudentDashboard = () => {
         </h1>
       </div>
 
+      {student.collegeName && (
+        <p className="text-center text-sm text-slate-600">University or college · {student.collegeName}</p>
+      )}
+      {student.demoSignup && (
+        <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-4 text-sm text-indigo-950">
+          Your demo profile is optional. Use fictional details and sample files only.{" "}
+          <button className="font-semibold underline" onClick={() => navigate("/student/update-profile")}>Edit demo profile</button>
+        </div>
+      )}
       {/* AI Prediction Card */}
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="p-6">
