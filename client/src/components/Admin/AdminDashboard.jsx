@@ -93,7 +93,7 @@ const AdminDashboard = () => {
 
       {data.data.samples > 0 && (
         <p className="text-sm text-slate-600">
-          Totals include {data.data.samples.toLocaleString("en-IN")} fictional Demo University students. Sample records cannot sign in.
+          Totals include {data.data.samples.toLocaleString("en-IN")} Demo University students. Sample records cannot sign in.
         </p>
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

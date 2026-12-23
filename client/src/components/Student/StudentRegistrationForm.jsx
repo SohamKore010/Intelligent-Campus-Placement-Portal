@@ -1,3 +1,4 @@
+import { universities } from "./universities";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
@@ -28,6 +29,7 @@ function Field({ label, name, type = "text", ...options }) {
 export default function StudentRegistrationForm() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [university, setUniversity] = useState("");
   const [pending, setPending] = useState(false);
 
   async function register(event) {
@@ -63,15 +65,23 @@ export default function StudentRegistrationForm() {
       <section className="relative w-full max-w-lg rounded-2xl border border-slate-100 bg-white p-6 shadow-xl sm:p-8">
         <Link className="text-sm font-medium text-indigo-700" to="/login/student">← Student login</Link>
         <h1 className="mt-4 text-2xl font-bold text-slate-900">Create a student account</h1>
-        <p className="mt-2 text-sm text-slate-600">Use fictional details for this demo. You’ll sign in with your email and password.</p>
+        <p className="mt-2 text-sm text-slate-600">Sign in with your email and password.</p>
         <form className="mt-6 space-y-4" onSubmit={register}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field name="firstName" label="First name" maxLength={60} />
             <Field name="lastName" label="Last name" maxLength={60} />
           </div>
           <div>
-            <Field name="universityName" label="University or college name" minLength={3} maxLength={100}
-              placeholder="Type your university name" autoComplete="organization" />
+            <label htmlFor="university" className="text-sm font-medium text-slate-700">University</label>
+            <select id="university" required value={university} onChange={e => setUniversity(e.target.value)}
+              name={university === "other" ? undefined : "universityName"}
+              className="mt-1 mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900">
+              <option value="">Select your university</option>
+              {universities.map(([name]) => <option key={name}>{name}</option>)}
+              <option value="other">Other · enter manually</option>
+            </select>
+            {university === "other" && <Field name="universityName" label="University or college name" minLength={3} maxLength={100}
+              placeholder="Type your university name" autoComplete="organization" />}
             <p className="mt-1 text-xs text-slate-500">Your profile displays this name. Your account belongs to Demo University.</p>
           </div>
           <Field name="email" label="Student email" type="email" autoComplete="username" maxLength={254} />

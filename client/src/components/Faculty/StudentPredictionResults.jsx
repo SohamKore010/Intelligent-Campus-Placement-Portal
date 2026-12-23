@@ -46,7 +46,7 @@ const StudentPredictionResults = () => {
   const student = data;
   const predictions = student?.predictions;
   
-  if (!predictions || !predictions.placement_probability) {
+  if (!predictions || !Number.isFinite(predictions.placement_probability)) {
     return (
       <div className="p-8">
         <button onClick={() => navigate(-1)} className="flex items-center text-indigo-600 mb-6 hover:text-indigo-800 font-medium">
@@ -79,7 +79,7 @@ const StudentPredictionResults = () => {
             <ArrowLeft className="w-5 h-5 mr-2" /> Back to Students
           </button>
           <h1 className="text-3xl font-bold text-gray-900">AI Prediction Results</h1>
-          <p className="text-gray-500 mt-1 text-lg">Detailed placement analysis for {name}</p>
+          <p className="text-gray-500 mt-1 text-lg">Placement estimate for {name} · {predictions.source || "Faculty"} assessment</p>
         </div>
       </div>
 
@@ -100,8 +100,8 @@ const StudentPredictionResults = () => {
       {/* Analytics Graph */}
       <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mt-8">
         <div className="mb-8 border-b pb-4">
-          <h3 className="text-2xl font-bold text-gray-800">Company Match Probabilities</h3>
-          <p className="text-md text-gray-500 mt-1">Based on the student's academic and skill profile evaluated against real company benchmarks.</p>
+          <h3 className="text-2xl font-bold text-gray-800">Company match scores</h3>
+          <p className="text-md text-gray-500 mt-1">Matches combine the model score, skills and academic thresholds. Only recorded offers count as placements.</p>
         </div>
         
         {chartData.length > 0 ? (
@@ -141,7 +141,7 @@ const StudentPredictionResults = () => {
           </div>
         ) : (
            <div className="flex justify-center items-center h-48 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-             <p className="text-center text-gray-500">No detailed company data available.</p>
+             <p className="text-center text-gray-500">Company matches appear when the model score exceeds 50%.</p>
            </div>
         )}
       </div>
@@ -152,19 +152,19 @@ const StudentPredictionResults = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
             <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">CGPA</p>
-            <p className="text-2xl font-black text-gray-800">{predictions.cgpa || "N/A"}</p>
+            <p className="text-2xl font-black text-gray-800">{predictions.cgpa ?? "N/A"}</p>
           </div>
           <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
             <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Avg Test Score</p>
-            <p className="text-2xl font-black text-gray-800">{predictions.avg_test_score || "N/A"}</p>
+            <p className="text-2xl font-black text-gray-800">{predictions.avg_test_score ?? "N/A"}</p>
           </div>
           <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
             <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Technical Score</p>
-            <p className="text-2xl font-black text-gray-800">{predictions.technical_score || "N/A"}</p>
+            <p className="text-2xl font-black text-gray-800">{predictions.technical_score ?? "N/A"}</p>
           </div>
           <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
             <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Aptitude Score</p>
-            <p className="text-2xl font-black text-gray-800">{predictions.aptitude_score || "N/A"}</p>
+            <p className="text-2xl font-black text-gray-800">{predictions.aptitude_score ?? "N/A"}</p>
           </div>
           <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
             <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Projects</p>

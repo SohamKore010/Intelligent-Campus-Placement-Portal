@@ -1,66 +1,31 @@
 const { predict } = require("../../services/prediction");
-const { Student } = require("../../models/Student");
+const { assessmentInput } = require("../../services/assessment");
 
-const predictPlacement = async (req, res) => {
+exports.predictPlacement = async (req, res) => {
+  const input = assessmentInput(req.body);
+  if (!input) return res.status(400).json({ message: "Check the branch, scores, counts and skills." });
+  const student = req.student;
   try {
-    const studentId = req.student._id;
-    
-    // Get payload data from request, or fallback to database if possible
-    const {
-      cgpa,
-      avg_test_score,
-      technical_score,
-      aptitude_score,
-      num_projects,
-      num_internships,
-      branch,
-      skills
-    } = req.body;
-
-    const student = await Student.findById(studentId);
-    if (!student) {
-      return res.status(404).json({ success: false, message: "Student not found." });
+    const prediction = await predict({
+      ...input, student_id: student.id,
+      name: [student.personal.firstName, student.personal.lastName].join(" "),
+    });
+    prediction.source = "student";
+    // Preserve independent faculty assessments when a student tries another scenario.
+    const assessed = Number.isFinite(student.predictions?.placement_probability);
+    if (!assessed || student.predictions.source === "student") {
+      student.predictions = prediction;
+      student.academic.cgpa = input.cgpa;
+      student.academic.branch = input.branch;
+      student.professional.skills = input.skills;
     }
-
-    const name = `${student.personal?.firstName || ""} ${student.personal?.lastName || ""}`.trim();
-    const finalBranch = branch || student.academic?.branch || "Computer Science";
-    const finalSkills = skills && skills.length > 0 ? skills : (student.professional?.skills || []);
-
-    // Prepare payload for FastAPI
-    const payload = {
-      student_id: studentId.toString(),
-      name: name,
-      branch: finalBranch,
-      cgpa: Number(cgpa || student.academic?.cgpa || 0),
-      avg_test_score: Number(avg_test_score || 0),
-      technical_score: Number(technical_score || 0),
-      aptitude_score: Number(aptitude_score || 0),
-      num_projects: Number(num_projects || 0),
-      num_internships: Number(num_internships || 0),
-      skills: finalSkills
-    };
-
-    const newPredictionData = await predict(payload);
-
-    student.predictions = newPredictionData;
+    student.selfAssessment = prediction;
     await student.save();
-
-    res.status(200).json({
-      success: true,
-      message: "Prediction successful and saved.",
-      prediction: newPredictionData,
-      probability: newPredictionData.placement_probability
-    });
-
+    res.json({ success: true, prediction, probability: prediction.placement_probability });
   } catch (error) {
-    console.error("Error in AI prediction:", error.message);
-    res.status(500).json({ 
-      success: false, 
-      message: "Failed to generate prediction. Please retry in a minute."
-    });
+    if (error.name === "VersionError") {
+      return res.status(409).json({ message: "Your profile changed. Reload and try again." });
+    }
+    res.status(503).json({ message: "The prediction could not be saved. Your inputs are still here. Try again in a minute." });
   }
-};
-
-module.exports = {
-  predictPlacement
 };

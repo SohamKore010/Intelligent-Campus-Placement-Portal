@@ -1,12 +1,14 @@
+import UniversityDirectory from "../UniversityDirectory";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { GraduationCap } from "lucide-react";
 
 function totals(rows) {
   return rows.reduce((result, row) => ({
+    assessed: result.assessed + (row.assessed || 0), scoreTotal: result.scoreTotal + (row.scoreTotal || 0),
     students: result.students + row.students, placed: result.placed + row.placed,
     offers: result.offers + row.offers, totalCtc: result.totalCtc + row.totalCtc,
-  }), { students: 0, placed: 0, offers: 0, totalCtc: 0 });
+  }), { assessed: 0, scoreTotal: 0, students: 0, placed: 0, offers: 0, totalCtc: 0 });
 }
 
 export default function DemoSummary() {
@@ -21,14 +23,14 @@ export default function DemoSummary() {
   });
   const selected = rows.filter(row => !branch || row.branch === branch);
   const years = [...new Set(selected.map(row => row.year))].sort();
-  const { students, placed, offers, totalCtc } = totals(selected);
+  const { students, placed, offers, totalCtc, assessed, scoreTotal } = totals(selected);
   return (
     <section className="relative w-full max-w-lg text-slate-900 lg:order-first">
       <div className="mb-5 flex items-center gap-3 text-sm font-semibold text-indigo-700">
         <GraduationCap size={26} /> Intelligent Campus Placement Portal
       </div>
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Campus placements</h1>
-      <p className="mt-3 mb-7 text-sm text-slate-600">Demo University · Fictional student records and offers</p>
+      <p className="mt-3 mb-7 text-sm text-slate-600">Demo University · Placement analytics</p>
       {isPending ? <p role="status">Loading placement data…</p> : !rows.length ? (
         <button className="text-indigo-700 underline" onClick={() => refetch()}>Reload demo statistics</button>
       ) : (
@@ -49,6 +51,15 @@ export default function DemoSummary() {
                 </div>
               ))}
           </dl>
+          {assessed > 0 && (
+            <div className="mt-5 rounded-xl bg-indigo-50 p-4 text-indigo-950">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold">Mean model score</span>
+                <strong className="text-xl tabular-nums">{(100 * scoreTotal / assessed).toFixed(1)}%</strong>
+              </div>
+              <p className="mt-1 text-xs">Average prediction for {assessed.toLocaleString("en-IN")} demo students. The chart below uses recorded offers.</p>
+            </div>
+          )}
           <h2 className="mt-6 border-t border-slate-200 pt-5 text-sm font-semibold">Placement rate by graduation year</h2>
           {years.map(year => {
             const cohort = totals(selected.filter(row => row.year === year));
@@ -65,6 +76,7 @@ export default function DemoSummary() {
           })}
         </div>
       )}
+      <UniversityDirectory />
     </section>
   );
 }

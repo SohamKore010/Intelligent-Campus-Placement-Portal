@@ -15,13 +15,15 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { FaSort, FaSortUp, FaSortDown, FaDatabase } from "react-icons/fa";
-import Select from "react-select";
+import FeatureFilters from "./FeatureFilters";
 import Cookies from "js-cookie";
 import * as XLSX from "xlsx";
 import CustomSelect from "../Global/CustomSelect";
 import NotificationButton from "../Global/Notification/NotificationButton";
 
 const defaultColumns = [
+  { key: "probability", label: "Model score", path: "predictions.placement_probability" },
+  { key: "cgpa", label: "CGPA", path: "academic.cgpa" },
   { key: "fullName", label: "Full Name", path: "personal" },
   { key: "rollNumber", label: "Roll Number", path: "academic.rollNumber" },
   {
@@ -37,6 +39,13 @@ const defaultColumns = [
 ];
 
 const availableColumns = [
+  { key: "source", label: "Assessment by", path: "predictions.source" },
+  { key: "avg_test_score", label: "Test average", path: "predictions.avg_test_score" },
+  { key: "technical_score", label: "Technical", path: "predictions.technical_score" },
+  { key: "aptitude_score", label: "Aptitude", path: "predictions.aptitude_score" },
+  { key: "num_projects", label: "Projects", path: "predictions.num_projects" },
+  { key: "num_internships", label: "Internships", path: "predictions.num_internships" },
+  { key: "skills", label: "Skills", path: "professional.skills" },
   {
     key: "personalEmail",
     label: "Personal Email",
@@ -49,7 +58,6 @@ const availableColumns = [
     path: "academic.degreeProgram",
   },
   { key: "branch", label: "Branch", path: "academic.branch" },
-  { key: "cgpa", label: "CGPA", path: "academic.cgpa" },
   { key: "backlogs", label: "Backlogs", path: "academic.backlogs" },
   {
     key: "tenthPercentage",
@@ -103,7 +111,7 @@ const Modal = ({ isOpen, onClose, title, children }) => {
             exit={{ opacity: 0 }}
           />
           <motion.div
-            className="relative z-10 w-full max-w-lg bg-white rounded-xl shadow-2xl p-6 mx-4"
+            className="relative z-10 w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-white rounded-xl shadow-2xl p-6 mx-4"
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
@@ -137,13 +145,8 @@ const FilteredStudents = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortConfig, setSortConfig] = useState({ key: "", direction: "" });
   const [filters, setFilters] = useState({});
-  const [tempFilters, setTempFilters] = useState({});
   const [degreePrograms, setDegreePrograms] = useState([]);
-  const [selectedDegree, setSelectedDegree] = useState(null);
-  const [tempSelectedDegree, setTempSelectedDegree] = useState(null);
-  const [branches, setBranches] = useState([]);
-  const [localData, setLocalData] = useState([]);
-  
+
   // Faculty Prediction State
   const [predictModalOpen, setPredictModalOpen] = useState(false);
   const [selectedStudentForPrediction, setSelectedStudentForPrediction] = useState(null);
@@ -183,6 +186,7 @@ const FilteredStudents = () => {
     onSuccess: (data) => {
       setPredictModalOpen(false);
       queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["student", "prediction", selectedStudentForPrediction._id] });
       navigate(`/faculty/student/${selectedStudentForPrediction._id}/prediction`);
     },
     onError: (err) => {
@@ -192,7 +196,7 @@ const FilteredStudents = () => {
 
   const handleOpenPredictModal = (student) => {
     setSelectedStudentForPrediction(student);
-    if (student.predictions) {
+    if (Number.isFinite(student.predictions?.placement_probability)) {
       setPredictionData({
         avg_test_score: student.predictions.avg_test_score ?? "",
         technical_score: student.predictions.technical_score ?? "",
@@ -216,7 +220,7 @@ const FilteredStudents = () => {
     setPredictModalOpen(true);
   };
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: [
       "students",
       currentPage,
@@ -273,45 +277,25 @@ const FilteredStudents = () => {
     }
   }, [universityData]);
 
-  useEffect(() => {
-    if (tempSelectedDegree) {
-      const program = degreePrograms.find(
-        (p) => p.value === tempSelectedDegree.value
-      );
-      setBranches(
-        program?.branches.map((branch) => ({ value: branch, label: branch })) ||
-          []
-      );
-    } else {
-      setBranches([]);
-    }
-  }, [tempSelectedDegree, degreePrograms]);
-
-  useEffect(() => {
-    if (selectedDegree) {
-      const program = degreePrograms.find(
-        (p) => p.value === selectedDegree.value
-      );
-      setBranches(
-        program?.branches.map((branch) => ({ value: branch, label: branch })) ||
-          []
-      );
-    } else {
-      setBranches([]);
-    }
-  }, [selectedDegree, degreePrograms]);
-
-  useEffect(() => {
-    if (data?.data.students) {
-      setLocalData(data.data.students);
-    }
-  }, [data]);
+  const localData = data?.data?.students || [];
+  const summary = data?.data?.summary || {};
+  function applyFilters(next) {
+    setFilters(next);
+    setCurrentPage(1);
+    setShowFilter(false);
+  }
 
   const getNestedValue = (obj, path) => {
     if (path === "fullName") {
       return `${obj.personal.firstName} ${obj.personal.lastName}`;
     }
-    return path.split(".").reduce((curr, key) => curr?.[key], obj);
+    if (path === "predictions.placement_probability" && Number.isFinite(obj.predictions?.placement_probability)) {
+      return (obj.predictions.placement_probability * 100).toFixed(1) + "%";
+    }
+    if (path === "professional.skills") {
+      return [...new Set([...(obj.professional?.skills || []), ...(obj.predictions?.skills || [])])].join(", ") || "—";
+    }
+    return path.split(".").reduce((curr, key) => curr?.[key], obj) ?? "—";
   };
 
   const handleSort = (key) => {
@@ -335,190 +319,6 @@ const FilteredStudents = () => {
 
   const handleRemoveColumn = (key) => {
     setActiveColumns((prev) => prev.filter((col) => col.key !== key));
-  };
-
-  const handleFilter = () => {
-    setFilters(tempFilters);
-    setSelectedDegree(tempSelectedDegree);
-    setShowFilter(false);
-    setCurrentPage(1);
-  };
-
-  const resetTempFilters = () => {
-    setTempFilters(filters);
-    setTempSelectedDegree(selectedDegree);
-  };
-
-  useEffect(() => {
-    if (showFilter) {
-      resetTempFilters();
-    }
-  }, [showFilter]);
-
-  const renderFilterField = (column) => {
-    switch (column.key) {
-      case "dateOfBirth":
-        return (
-          <div key={column.key} className="space-y-2">
-            <label className="block text-sm font-medium">Age Range</label>
-            <div className="flex gap-2">
-              <input
-                type="number"
-                placeholder="Min Age"
-                className="w-full px-3 py-2 border rounded-md"
-                value={tempFilters.ageMin || ""}
-                onChange={(e) =>
-                  setTempFilters((prev) => ({
-                    ...prev,
-                    ageMin: e.target.value,
-                  }))
-                }
-              />
-              <input
-                type="number"
-                placeholder="Max Age"
-                className="w-full px-3 py-2 border rounded-md"
-                value={tempFilters.ageMax || ""}
-                onChange={(e) =>
-                  setTempFilters((prev) => ({
-                    ...prev,
-                    ageMax: e.target.value,
-                  }))
-                }
-              />
-            </div>
-          </div>
-        );
-
-      case "degreeProgram":
-        return (
-          <div key={column.key} className="space-y-2">
-            <label className="block text-sm font-medium">Degree Program</label>
-            <Select
-              options={degreePrograms}
-              value={tempSelectedDegree}
-              onChange={(value) => {
-                setTempSelectedDegree(value);
-                setTempFilters((prev) => ({
-                  ...prev,
-                  degreeProgram: value?.value,
-                }));
-              }}
-              className="w-full"
-              isClearable
-            />
-          </div>
-        );
-
-      case "branch":
-        return (
-          <div key={column.key} className="space-y-2">
-            <label className="block text-sm font-medium">Branch</label>
-            <Select
-              options={branches}
-              isDisabled={!tempSelectedDegree}
-              value={branches.find((b) => b.value === tempFilters.branch)}
-              onChange={(value) =>
-                setTempFilters((prev) => ({ ...prev, branch: value?.value }))
-              }
-              className="w-full"
-              isClearable
-            />
-          </div>
-        );
-
-      case "cgpa":
-      case "tenthPercentage":
-      case "twelfthPercentage":
-        return (
-          <div key={column.key} className="space-y-2">
-            <label className="block text-sm font-medium">
-              {column.label} Range
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="number"
-                step="0.01"
-                placeholder="Min"
-                className="w-full px-3 py-2 border rounded-md"
-                value={tempFilters[`${column.key}Min`] || ""}
-                onChange={(e) =>
-                  setTempFilters((prev) => ({
-                    ...prev,
-                    [`${column.key}Min`]: e.target.value,
-                  }))
-                }
-              />
-              <input
-                type="number"
-                step="0.01"
-                placeholder="Max"
-                className="w-full px-3 py-2 border rounded-md"
-                value={tempFilters[`${column.key}Max`] || ""}
-                onChange={(e) =>
-                  setTempFilters((prev) => ({
-                    ...prev,
-                    [`${column.key}Max`]: e.target.value,
-                  }))
-                }
-              />
-            </div>
-          </div>
-        );
-
-      case "backlogs":
-        return (
-          <div key={column.key} className="space-y-2">
-            <label className="block text-sm font-medium">Backlogs Range</label>
-            <div className="flex gap-2">
-              <input
-                type="number"
-                placeholder="Min"
-                className="w-full px-3 py-2 border rounded-md"
-                value={tempFilters.backlogsMin || ""}
-                onChange={(e) =>
-                  setTempFilters((prev) => ({
-                    ...prev,
-                    backlogsMin: e.target.value,
-                  }))
-                }
-              />
-              <input
-                type="number"
-                placeholder="Max"
-                className="w-full px-3 py-2 border rounded-md"
-                value={tempFilters.backlogsMax || ""}
-                onChange={(e) =>
-                  setTempFilters((prev) => ({
-                    ...prev,
-                    backlogsMax: e.target.value,
-                  }))
-                }
-              />
-            </div>
-          </div>
-        );
-
-      case "graduationYear":
-        return (
-          <div key={column.key} className="space-y-2">
-            <label className="block text-sm font-medium">Graduation Year</label>
-            <input
-              type="number"
-              className="w-full px-3 py-2 border rounded-md"
-              value={tempFilters.graduationYear || ""}
-              onChange={(e) =>
-                setTempFilters((prev) => ({
-                  ...prev,
-                  graduationYear: e.target.value,
-                }))
-              }
-            />
-          </div>
-        );
-      default:
-        return null;
-    }
   };
 
   const handleDownloadExcel = async () => {
@@ -559,7 +359,7 @@ const FilteredStudents = () => {
             ["cgpa", "tenthPercentage", "twelfthPercentage"].includes(
               column.key
             ) &&
-            value
+            Number.isFinite(value)
           ) {
             value = Number(value).toFixed(2);
           } else if (column.key === "isPlaced") {
@@ -623,8 +423,29 @@ const FilteredStudents = () => {
 
   return (
     <div className="p-6 space-y-6 bg-gray-50/30 rounded-xl shadow-sm">
-      <div className="flex justify-between items-center">
-        <div className="flex gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-slate-900">Student analytics</h1>
+        {(Object.keys(filters).length > 0 || placementStatus.value !== "all") &&
+          <button className="text-sm text-indigo-700 underline" onClick={() => {
+            applyFilters({});
+            setPlacementStatus(placementOptions[0]);
+          }}>Clear all filters</button>}
+      </div>
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-live="polite">
+        {[["Matching students", data?.data?.pagination?.totalCount ?? 0],
+          ["Mean CGPA", summary.cgpa?.toFixed(2) ?? "—"],
+          ["Assessed", summary.assessed ?? 0],
+          ["Mean model score", summary.score == null ? "—" : (summary.score * 100).toFixed(1) + "%"],
+          ["Placed", summary.placed ?? 0]].map(([label, value]) =>
+          <div className="rounded-xl border border-indigo-100 bg-white p-4" key={label}>
+            <dt className="text-sm text-slate-600">{label}</dt>
+            <dd className="mt-2 text-2xl font-bold tabular-nums text-indigo-800">{value}</dd>
+          </div>)}
+      </dl>
+      <p className="text-sm text-slate-600">Scores average all assessed students in this selection. Placement counts use recorded outcomes.</p>
+      {isError && <p role="alert" className="text-red-700">Unable to load students. Check your filters and try again.</p>}
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <div className="flex flex-wrap gap-2">
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
@@ -662,7 +483,7 @@ const FilteredStudents = () => {
           onClick={() => setShowFilter(true)}
           className="px-4 py-2.5 bg-white border border-indigo-200 text-indigo-500 rounded-lg shadow-lg shadow-indigo-100 hover:shadow-xl hover:shadow-indigo-200 transition-all duration-200 flex items-center gap-2"
         >
-          <Filter className="w-4 h-4" /> Filter
+          <Filter className="w-4 h-4" /> Feature filters {Object.keys(filters).length || ""}
         </motion.button>
       </div>
 
@@ -766,7 +587,7 @@ const FilteredStudents = () => {
                           onClick={() => handleOpenPredictModal(student)}
                           className="px-3 py-1.5 bg-indigo-100 text-indigo-700 flex items-center gap-1 rounded hover:bg-indigo-200 transition-colors shadow-sm"
                         >
-                          <span className="text-xs">🔮</span> Predict
+                          <span className="text-xs">↗</span> {Number.isFinite(student.predictions?.placement_probability) ? "View score" : "Predict"}
                         </button>
                       </td>
                     </motion.tr>
@@ -824,38 +645,8 @@ const FilteredStudents = () => {
         </div>
       </Modal>
 
-      <Modal
-        isOpen={showFilter}
-        onClose={() => {
-          setShowFilter(false);
-          resetTempFilters();
-        }}
-        title="Filter Students"
-      >
-        <div className="space-y-4">
-          {activeColumns.map((column) => renderFilterField(column))}
-          <div className="flex gap-2">
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={() => {
-                setTempFilters({});
-                setTempSelectedDegree(null);
-              }}
-              className="w-1/2 px-4 py-2.5 bg-gray-100 text-gray-600 rounded-lg shadow-lg hover:shadow-xl transition-all duration-200"
-            >
-              Reset
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleFilter}
-              className="w-1/2 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-indigo-600 text-white rounded-lg shadow-lg hover:shadow-xl transition-all duration-200"
-            >
-              Apply Filters
-            </motion.button>
-          </div>
-        </div>
+      <Modal isOpen={showFilter} onClose={() => setShowFilter(false)} title="Filter by student features">
+        <FeatureFilters programs={degreePrograms} filters={filters} onApply={applyFilters} />
       </Modal>
 
       {/* AI Prediction Modal */}
@@ -901,12 +692,17 @@ const FilteredStudents = () => {
           
           <div className="flex justify-between items-center mt-6 pt-4 border-t">
             {selectedStudentForPrediction?.predictions && !isPredictEditMode ? (
-              <button 
+              <div className="flex flex-wrap gap-3">
+              <button className="text-indigo-700 underline" onClick={() => navigate("/faculty/student/" + selectedStudentForPrediction._id + "/prediction")}>
+                View {selectedStudentForPrediction.predictions.source || "faculty"} analysis
+              </button>
+              <button
                 onClick={() => setIsPredictEditMode(true)} 
                 className="px-4 py-2 bg-indigo-100 text-indigo-700 rounded-lg font-medium hover:bg-indigo-200"
               >
                 Edit Marks
               </button>
+              </div>
             ) : (
               <div></div>
             )}

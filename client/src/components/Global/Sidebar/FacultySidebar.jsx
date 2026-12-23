@@ -58,9 +58,9 @@ const MENU_ITEMS = [
   },
   {
     icon: SlidersHorizontal,
-    label: "Filter and Download",
+    label: "Student Analytics",
     path: "/faculty/filter/student",
-    ariaLabel: "Navigate to Filter and Download",
+    ariaLabel: "Navigate to Student Analytics",
   },
   {
     icon: ChartPie,

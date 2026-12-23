@@ -1,0 +1,10 @@
+{
+  "Computer Engineering": "CSE",
+  "Computer Science": "CSE",
+  "Computer Science and Engineering": "CSE",
+  "Information Technology": "IT",
+  "Electronics and Telecommunication": "ECE",
+  "Electronics and Communication Engineering": "ECE",
+  "Mechanical Engineering": "MECH",
+  "Civil Engineering": "CIVIL"
+}

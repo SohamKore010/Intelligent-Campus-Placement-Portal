@@ -25,6 +25,27 @@ const placementSchema = new mongoose.Schema({
   ctc: { type: Number },
 });
 
+const predictionFields = {
+  source: { type: String, enum: ["student", "faculty", "demo"] },
+  student_id: String,
+  name: String,
+  branch: String,
+  cgpa: Number,
+  avg_test_score: Number,
+  technical_score: Number,
+  aptitude_score: Number,
+  num_projects: Number,
+  num_internships: Number,
+  skills: [String],
+  placement_probability: Number,
+  company: String,
+  company_probabilities: [{
+    company: String,
+    probability: Number
+  }],
+  salary: Number,
+};
+
 const studentSchema = new mongoose.Schema(
   {
     isSample: { type: Boolean, immutable: true },
@@ -169,26 +190,8 @@ const studentSchema = new mongoose.Schema(
       isDeactivated: { type: Boolean, default: false },
     },
 
-    predictions: {
-      //student_id,name,branch,cgpa,avg_test_score,technical_score,aptitude_score,num_projects,num_internships,skills,placed,company,salary
-      student_id: String,
-      name: String,
-      branch: String,
-      cgpa: Number,
-      avg_test_score: Number,
-      technical_score: Number,
-      aptitude_score: Number,
-      num_projects: Number,
-      num_internships: Number,
-      skills: [String],
-      placement_probability: Number,
-      company: String,
-      company_probabilities: [{
-        company: String,
-        probability: Number
-      }],
-      salary: Number,
-    },
+    predictions: predictionFields,
+    selfAssessment: { type: new mongoose.Schema(predictionFields, { _id: false }), default: undefined },
 
   },
   {

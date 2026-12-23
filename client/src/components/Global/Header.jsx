@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
@@ -87,6 +88,7 @@ const NotificationPanel = () => (
 const ProfileDropdown = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const cache = useQueryClient();
   const role = getUserRole();
 
   const getLoginPath = (userRole) => {
@@ -107,6 +109,7 @@ const ProfileDropdown = () => {
 
       // Clear the auth state in Redux
       dispatch(clearAuth());
+      cache.clear();
 
       // Get the appropriate login path based on user role
       const loginPath = getLoginPath(role);

@@ -1,3 +1,4 @@
+const { ranges, featureFilters } = require("../../services/assessment");
 const Faculty = require("../../models/Faculty");
 const { Student } = require("../../models/Student");
 const { predict } = require("../../services/prediction");
@@ -41,9 +42,13 @@ exports.getFilteredData = async (req, res) => {
         motherContact: "family.mother.contact",
         linkedin: "social.linkedin",
         github: "social.github",
+        skills: "professional.skills",
+        source: "predictions.source",
       };
 
-      const sortField = sortFieldMappings[req.query.sortBy] || req.query.sortBy;
+      const sortField = Object.hasOwn(ranges, req.query.sortBy)
+        ? ranges[req.query.sortBy][0] : sortFieldMappings[req.query.sortBy];
+      if (typeof sortField !== "string") return res.status(400).json({ message: "Unknown sort column." });
 
       if (req.query.sortOrder === "asc" || req.query.sortOrder === "desc") {
         sortOptions[sortField] = req.query.sortOrder === "asc" ? 1 : -1;
@@ -59,27 +64,6 @@ exports.getFilteredData = async (req, res) => {
     }
 
     // Filters
-    if (req.query.ageMin || req.query.ageMax) {
-      const today = new Date();
-      query["personal.dateOfBirth"] = {};
-      if (req.query.ageMin) {
-        const maxDate = new Date(
-          today.getFullYear() - parseInt(req.query.ageMin),
-          today.getMonth(),
-          today.getDate()
-        );
-        query["personal.dateOfBirth"].$lte = maxDate;
-      }
-      if (req.query.ageMax) {
-        const minDate = new Date(
-          today.getFullYear() - parseInt(req.query.ageMax),
-          today.getMonth(),
-          today.getDate()
-        );
-        query["personal.dateOfBirth"].$gte = minDate;
-      }
-    }
-
     if (req.query.degreeProgram) {
       const programs = Array.isArray(req.query.degreeProgram)
         ? req.query.degreeProgram
@@ -94,49 +78,9 @@ exports.getFilteredData = async (req, res) => {
       query["academic.branch"] = { $in: branches };
     }
 
-    if (req.query.cgpaMin || req.query.cgpaMax) {
-      query["academic.cgpa"] = {};
-      if (req.query.cgpaMin)
-        query["academic.cgpa"].$gte = parseFloat(req.query.cgpaMin);
-      if (req.query.cgpaMax)
-        query["academic.cgpa"].$lte = parseFloat(req.query.cgpaMax);
-    }
-
-    if (req.query.backlogsMin || req.query.backlogsMax) {
-      query["academic.backlogs"] = {};
-      if (req.query.backlogsMin)
-        query["academic.backlogs"].$gte = parseInt(req.query.backlogsMin);
-      if (req.query.backlogsMax)
-        query["academic.backlogs"].$lte = parseInt(req.query.backlogsMax);
-    }
-
-    if (req.query.graduationYear) {
-      query["academic.graduationYear"] = parseInt(req.query.graduationYear);
-    }
-
-    if (req.query.tenthMin || req.query.tenthMax) {
-      query["academic.tenth.percentage"] = {};
-      if (req.query.tenthMin)
-        query["academic.tenth.percentage"].$gte = parseFloat(
-          req.query.tenthMin
-        );
-      if (req.query.tenthMax)
-        query["academic.tenth.percentage"].$lte = parseFloat(
-          req.query.tenthMax
-        );
-    }
-
-    if (req.query.twelfthMin || req.query.twelfthMax) {
-      query["academic.twelfth.percentage"] = {};
-      if (req.query.twelfthMin)
-        query["academic.twelfth.percentage"].$gte = parseFloat(
-          req.query.twelfthMin
-        );
-      if (req.query.twelfthMax)
-        query["academic.twelfth.percentage"].$lte = parseFloat(
-          req.query.twelfthMax
-        );
-    }
+    const features = featureFilters(req.query);
+    if (!features) return res.status(400).json({ message: "Check feature ranges and selected values." });
+    Object.assign(query, features);
 
     if (req.query.isPlaced !== undefined) {
       query["placement.isPlaced"] = req.query.isPlaced === "true";
@@ -150,14 +94,22 @@ exports.getFilteredData = async (req, res) => {
     }
 
     // Execute query with pagination and get total count
-    const [students, totalCount] = await Promise.all([
+    const [students, totalCount, summary] = await Promise.all([
       Student.find(query)
         .select(selection || "-auth.password -auth.loginHistory")
-        .sort(Object.keys(sortOptions).length > 0 ? sortOptions : { _id: 1 })
+        .sort({ ...sortOptions, _id: 1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       Student.countDocuments(query),
+      Student.aggregate([
+        { $match: query },
+        { $group: { _id: null, cgpa: { $avg: "$academic.cgpa" },
+          score: { $avg: "$predictions.placement_probability" },
+          assessed: { $sum: { $cond: [{ $isNumber: "$predictions.placement_probability" }, 1, 0] } },
+          placed: { $sum: { $cond: ["$placement.isPlaced", 1, 0] } },
+        } },
+      ]),
     ]);
     // Calculate pagination info
     const totalPages = Math.ceil(totalCount / limit);
@@ -169,6 +121,7 @@ exports.getFilteredData = async (req, res) => {
       status: "success",
       data: {
         students,
+        summary: summary[0] || {},
         pagination: {
           currentPage: page,
           totalPages,
@@ -252,7 +205,7 @@ exports.updateMarksAndPredict = async (req, res) => {
 
     const newPredictionData = await predict(payload);
 
-    student.predictions = newPredictionData;
+    student.predictions = { ...newPredictionData, source: "faculty" };
     await student.save();
 
     res.status(200).json({

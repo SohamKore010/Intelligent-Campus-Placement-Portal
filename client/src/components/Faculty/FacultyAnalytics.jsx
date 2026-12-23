@@ -343,7 +343,7 @@ const FacultyAnalytics = () => {
 
       {analytics.samples > 0 && (
         <p className="mb-4 text-sm font-medium text-indigo-800">
-          This selection includes {analytics.samples.toLocaleString("en-IN")} fictional demo students.
+          This selection includes {analytics.samples.toLocaleString("en-IN")} demo students.
         </p>
       )}
       {/* Filters */}

@@ -104,7 +104,7 @@ const FacultyDashboard = () => {
       </div>
 
       {data.samples > 0 && (
-        <p className="text-sm text-slate-600">Includes {data.samples.toLocaleString("en-IN")} fictional students for this placement demo.</p>
+        <p className="text-sm text-slate-600">Includes {data.samples.toLocaleString("en-IN")} demo students.</p>
       )}
       {/* University Profile Card */}
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">

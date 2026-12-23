@@ -44,7 +44,7 @@ const IdProofsStep = ({ control, errors, currentValues }) => {
           rules={{
             validate: {
               fileType: (value) => {
-                if (value) {
+                if (value instanceof File) {
                   const allowedTypes = ["application/pdf"];
                   return (
                     allowedTypes.includes(value.type) ||
@@ -103,7 +103,7 @@ const IdProofsStep = ({ control, errors, currentValues }) => {
           rules={{
             validate: {
               fileType: (value) => {
-                if (value) {
+                if (value instanceof File) {
                   const allowedTypes = ["application/pdf"];
                   return (
                     allowedTypes.includes(value.type) ||

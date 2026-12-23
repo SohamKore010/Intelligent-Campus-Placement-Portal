@@ -70,6 +70,46 @@ async function seedDemoCampus() {
   });
 }
 
+// Only fill untouched, non-login sample rows whose original inputs still match.
+async function seedDemoAssessments() {
+  if (mongoose.connection.name !== "placement_demo" || !(await University.exists(campus))) return;
+  const eligible = {
+    "academic.university": campusId, isSample: true, "auth.status": "inactive",
+    "auth.password": { $exists: false }, selfAssessment: { $exists: false },
+    "predictions.skills.0": { $exists: false }, "predictions.company_probabilities.0": { $exists: false },
+  };
+  for (const key of ["source", "student_id", "name", "branch", "cgpa", "avg_test_score", "technical_score",
+    "aptitude_score", "num_projects", "num_internships", "placement_probability", "company", "salary"]) {
+    eligible["predictions." + key] = { $exists: false };
+  }
+  const rows = await Student.find(eligible).select("academic.rollNumber").lean();
+  if (!rows.length) return;
+  const scores = require("../data/demoAssessments.json");
+  // The base year affects only graduation dates, which are not model inputs.
+  const originals = new Map(sampleCohort(2027).map(row => ["sample-" + row.serial, row]));
+  const updates = [];
+  for (const student of rows) {
+    const roll = student.academic.rollNumber;
+    const row = originals.get(roll);
+    if (!row) continue;
+    const { company_probabilities, ...score } = scores[row.serial];
+    updates.push({ updateOne: {
+      filter: { ...eligible, _id: student._id, "academic.rollNumber": roll,
+        "personal.collegeEmail": "sample" + row.serial + "@students.invalid",
+        "academic.cgpa": row.cgpa, "academic.branch": row.branch, "professional.skills": row.skills },
+      update: { $set: { predictions: {
+        ...score, source: "demo", student_id: String(student._id), name: row.firstName + " " + row.lastName,
+        cgpa: row.cgpa, branch: row.branch, skills: row.skills,
+        company_probabilities: Object.entries(company_probabilities).map(([company, probability]) => ({ company, probability })),
+      } }, $inc: { __v: 1 } },
+      timestamps: false,
+    } });
+  }
+  if (updates.length) await mongoose.connection.transaction(async session => {
+    await Student.bulkWrite(updates, { session, ordered: true, timestamps: false });
+  });
+}
+
 async function demoSummary(req, res) {
   try {
     const rows = await Student.aggregate([
@@ -77,12 +117,14 @@ async function demoSummary(req, res) {
       { $group: {
         _id: { year: "$academic.graduationYear", branch: "$academic.branch" },
         students: { $sum: 1 },
+        assessed: { $sum: { $cond: [{ $isNumber: "$predictions.placement_probability" }, 1, 0] } },
+        scoreTotal: { $sum: "$predictions.placement_probability" },
         placed: { $sum: { $cond: [{ $gt: [{ $size: "$placement.offers" }, 0] }, 1, 0] } },
         offers: { $sum: { $size: "$placement.offers" } },
         totalCtc: { $sum: { $sum: "$placement.offers.ctc" } },
       } },
       { $project: { _id: 0, year: "$_id.year", branch: "$_id.branch",
-        students: 1, placed: 1, offers: 1, totalCtc: 1 } },
+        students: 1, assessed: 1, scoreTotal: 1, placed: 1, offers: 1, totalCtc: 1 } },
       { $sort: { year: 1, branch: 1 } },
     ]);
     res.set("Cache-Control", "public, max-age=120").json({ rows });
@@ -95,4 +137,4 @@ function isDemoSignup(student) {
   return student.auth.emailVerified === false && String(student.academic.university) === campusId;
 }
 
-module.exports = { campus, seedDemoCampus, demoSummary, isDemoSignup };
+module.exports = { campus, seedDemoCampus, seedDemoAssessments, demoSummary, isDemoSignup };

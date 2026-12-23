@@ -74,7 +74,7 @@ const MiscellaneousStep = ({ control, errors, currentValues, watch }) => {
                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                 ];
                 return (
-                  !value ||
+                  !(value instanceof File) ||
                   (value && allowedTypes.includes(value.type)) ||
                   "Only PDF, DOC, and DOCX files are allowed"
                 );

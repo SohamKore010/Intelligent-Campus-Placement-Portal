@@ -31,6 +31,7 @@ exports.getStudentDashboard = async (req, res) => {
         branch: student.academic?.branch,
         program: student.academic?.degreeProgram,
         predictions: student.predictions,
+        selfAssessment: student.selfAssessment,
       },
       university: {
         _id: university._id,

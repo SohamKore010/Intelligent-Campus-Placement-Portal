@@ -12,19 +12,21 @@ import MiscellaneousStep from "./steps/MiscellaneousStep";
 import ProgressIndicator from "./components/ProgressIndicator";
 import { useDispatch } from "react-redux";
 import { clearAllFiles } from "../../../redux/fileUploadSlice";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import PlacementAssessment from "./PlacementAssessment";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import LoadingOverlay from "../../Global/LoadingOverlay";
 import ErrorOverlay from "../../Global/ErrorOverlay";
 import Cookies from "js-cookie";
 import { toast } from "react-toastify";
 import axios from "axios";
-import { setTokenAndRole } from "../../../redux/authSlice";
+
 
 const StudentProfileForm = () => {
   const dispatch = useDispatch();
   const location = useLocation();
   const [currentStep, setCurrentStep] = useState(0);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const cache = useQueryClient();
+  const [details, setDetails] = useState(false);
   const navigate = useNavigate();
 
   const isUpdateMode = location.pathname === "/student/update-profile";
@@ -48,11 +50,10 @@ const StudentProfileForm = () => {
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     reset,
     watch,
     setValue,
-    trigger,
   } = methods;
 
   const cookie = Cookies.get("userCookie");
@@ -85,53 +86,15 @@ const StudentProfileForm = () => {
       if (profileData.data.profileStatus?.isComplete && !isUpdateMode) {
         navigate("/student/dashboard");
       } else {
-        reset(profileData.data);
+        const profile = profileData.data;
+        reset({
+          ...profile, ...profile.personal,
+          social: { ...profile.social, extracurricular: profile.social?.extracurricular?.join("\n") || "" },
+        });
       }
     }
   }, [profileData, isUpdateMode, navigate, reset]);
 
-  const validateForm = async () => {
-    const fieldsToValidate = [
-      ...[
-        "personal.firstName",
-        "personal.lastName",
-        "personal.phoneNumber",
-        "personal.collegeEmail",
-        "personal.gender",
-        "personal.caste",
-        "personal.dateOfBirth",
-      ],
-      ...[
-        "academic.university",
-        "academic.rollNumber",
-        "academic.collegeName",
-        "academic.degreeProgram",
-        "academic.branch",
-        "academic.cgpa",
-        "academic.graduationYear",
-        "academic.tenth.percentage",
-        "academic.tenth.boardName",
-        "academic.tenth.passingYear",
-        "academic.twelfth.percentage",
-        "academic.twelfth.boardName",
-        "academic.twelfth.passingYear",
-      ],
-      ...["skills", "workExperience"],
-      ...["documents.aadhar.number", "documents.pan.number"],
-      ...[
-        "family.father.name",
-        "family.father.occupation",
-        "family.father.contact",
-        "family.mother.name",
-        "family.mother.occupation",
-        "family.mother.contact",
-        "family.annualIncome",
-      ],
-      ...["social.linkedin", "social.github", "social.resume"],
-    ];
-
-    return await trigger(fieldsToValidate);
-  };
   const updateStudentProfile = async (formData) => {
     const response = await axios.put(
       `${import.meta.env.VITE_SERVER_API_URL}/student/update/profile`,
@@ -148,162 +111,147 @@ const StudentProfileForm = () => {
 
   const profileUpdateMutation = useMutation({
     mutationFn: updateStudentProfile,
-    onSuccess: (data) => {
-      dispatch(
-        setTokenAndRole({
-          isProfileComplete: true,
-        })
-      );
+    onSuccess: () => {
+      cache.invalidateQueries({ queryKey: ["student"] });
       dispatch(clearAllFiles());
       toast.success("Profile updated successfully");
       navigate("/student/dashboard");
     },
-    onError: (error) => {
-      console.error("Profile submission error:", error);
-      toast.error(error.response?.data?.message || "Failed to submit profile");
-    },
   });
 
   const onSubmit = async (data) => {
-    try {
-      const isStepValid = await validateForm();
-
-      if (!isStepValid) {
-        toast.error("Please fill in all required fields correctly");
-        return;
-      }
-
-      if (currentStep === steps.length - 1) {
-        setIsSubmitting(true);
-
-        const formData = new FormData();
-
-        if (data.photograph instanceof File) {
-          formData.append("photograph", data.photograph);
-        }
-
-        if (data.documents.aadhar.document instanceof File) {
-          formData.append("aadharDocument", data.documents.aadhar.document);
-        }
-
-        if (data.documents.pan.document instanceof File) {
-          formData.append("panDocument", data.documents.pan.document);
-        }
-
-        if (data.social.resume instanceof File) {
-          formData.append("resume", data.social.resume);
-        }
-
-        const formattedData = {
-          personal: {
-            firstName: data.firstName,
-            lastName: data.lastName,
-            phoneNumber: data.phoneNumber,
-            collegeEmail: data.collegeEmail,
-            personalEmail: data.personalEmail,
-            gender: data.gender,
-            religion: data.religion,
-            caste: data.caste,
-            dateOfBirth: data.dateOfBirth,
-            address: {
-              current: data.currentAddress,
-              permanent: data.sameAddress
-                ? data.currentAddress
-                : data.permanentAddress,
-            },
-          },
-          academic: {
-            rollNumber: data.academic.rollNumber.toLowerCase(),
-            collegeName:
-              data.academic.collegeName ||
-              profileData.data.academic.university.name,
-            degreeProgram: data.academic.degreeProgram,
-            branch: data.academic.branch,
-            section: data.academic.section,
-            cgpa: parseFloat(data.academic.cgpa),
-            backlogs: parseInt(data.academic.backlogs),
-            graduationYear: parseInt(data.academic.graduationYear),
-            tenth: {
-              percentage: parseFloat(data.academic.tenth?.percentage),
-              boardName: data.academic.tenth?.boardName,
-              passingYear: parseInt(data.academic.tenth?.passingYear),
-            },
-            twelfth: {
-              percentage: parseFloat(data.academic.twelfth?.percentage),
-              boardName: data.academic.twelfth?.boardName,
-              passingYear: parseInt(data.academic.twelfth?.passingYear),
-            },
-            entranceExams: data.academic.entranceExams?.map((exam) => ({
-              examName: exam.examName,
-              rank: parseInt(exam.rank),
-            })),
-          },
-          professional: {
-            experience: data.workExperience?.map((exp) => ({
-              company: exp.company,
-              role: exp.role,
-              duration: `${new Date(exp.startDate).toLocaleDateString(
-                "en-GB"
-              )} - ${
-                exp.currentlyWorking
-                  ? "Present"
-                  : new Date(exp.endDate).toLocaleDateString("en-GB")
-              }`,
-            })),
-            skills: data.skills || [],
-            certifications: data.certifications?.map((cert) => ({
-              name: cert.name,
-              authority: cert.authority,
-              link: cert.link || "",
-            })),
-          },
-          documents: {
-            aadhar: {
-              number: data.documents?.aadhar?.number,
-              document: data.documents?.aadhar?.document,
-            },
-            pan: {
-              number: data.documents?.pan?.number,
-              document: data.documents?.pan?.document,
-            },
-          },
-          family: {
-            father: {
-              name: data.family?.father?.name,
-              occupation: data.family?.father?.occupation,
-              contact: data.family?.father?.contact,
-            },
-            mother: {
-              name: data.family?.mother?.name,
-              occupation: data.family?.mother?.occupation,
-              contact: data.family?.mother?.contact,
-            },
-            annualIncome: parseFloat(data.family.annualIncome),
-          },
-          social: {
-            linkedin: data.social.linkedin || "",
-            github: data.social.github || "",
-            extracurricular: data.social.extracurricular
-              ? data.social.extracurricular
-                  .split("\n")
-                  .map((activity) => activity.trim())
-              : [],
-          },
-        };
-
-        formData.append("profileData", JSON.stringify(formattedData));
-
-        profileUpdateMutation.mutate(formData);
-      } else {
-        setCurrentStep((prev) => prev + 1);
-      }
-    } catch (error) {
-      setIsSubmitting(false);
-      console.error("Form validation error:", error);
-      toast.error("Please check all required fields");
-    } finally {
-      setIsSubmitting(false);
+    if (!isUpdateMode && currentStep < steps.length - 1) {
+      setCurrentStep(prev => prev + 1);
+      return;
     }
+    try {
+      const formData = new FormData();
+
+      if (data.photograph instanceof File) {
+        formData.append("photograph", data.photograph);
+      }
+
+      if (data.documents?.aadhar?.document instanceof File) {
+        formData.append("aadharDocument", data.documents?.aadhar?.document);
+      }
+
+      if (data.documents?.pan?.document instanceof File) {
+        formData.append("panDocument", data.documents?.pan?.document);
+      }
+
+      if (data.social?.resume instanceof File) {
+        formData.append("resume", data.social?.resume);
+      }
+
+      const formattedData = {
+        personal: {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          phoneNumber: data.phoneNumber,
+          collegeEmail: data.collegeEmail,
+          personalEmail: data.personalEmail,
+          gender: data.gender,
+          religion: data.religion,
+          caste: data.caste,
+          dateOfBirth: data.dateOfBirth,
+          address: {
+            current: data.currentAddress,
+            permanent: data.sameAddress
+              ? data.currentAddress
+              : data.permanentAddress,
+          },
+        },
+        academic: {
+          rollNumber: data.academic.rollNumber.toLowerCase(),
+          collegeName:
+            data.academic.collegeName ||
+            profileData.data.academic.university.name,
+          degreeProgram: data.academic.degreeProgram,
+          branch: data.academic.branch,
+          section: data.academic.section,
+          cgpa: parseFloat(data.academic.cgpa),
+          backlogs: parseInt(data.academic.backlogs),
+          graduationYear: parseInt(data.academic.graduationYear),
+          tenth: {
+            percentage: parseFloat(data.academic.tenth?.percentage),
+            boardName: data.academic.tenth?.boardName,
+            passingYear: parseInt(data.academic.tenth?.passingYear),
+          },
+          twelfth: {
+            percentage: parseFloat(data.academic.twelfth?.percentage),
+            boardName: data.academic.twelfth?.boardName,
+            passingYear: parseInt(data.academic.twelfth?.passingYear),
+          },
+          entranceExams: data.academic.entranceExams?.map((exam) => ({
+            examName: exam.examName,
+            rank: parseInt(exam.rank),
+          })),
+        },
+        professional: {
+          experience: data.workExperience?.map((exp) => ({
+            company: exp.company,
+            role: exp.role,
+            duration: `${new Date(exp.startDate).toLocaleDateString(
+              "en-GB"
+            )} - ${
+              exp.currentlyWorking
+                ? "Present"
+                : new Date(exp.endDate).toLocaleDateString("en-GB")
+            }`,
+          })),
+          skills: data.skills || [],
+          certifications: data.certifications?.map((cert) => ({
+            name: cert.name,
+            authority: cert.authority,
+            link: cert.link || "",
+          })),
+        },
+        documents: {
+          aadhar: {
+            number: data.documents?.aadhar?.number,
+            document: data.documents?.aadhar?.document,
+          },
+          pan: {
+            number: data.documents?.pan?.number,
+            document: data.documents?.pan?.document,
+          },
+        },
+        family: {
+          father: {
+            name: data.family?.father?.name,
+            occupation: data.family?.father?.occupation,
+            contact: data.family?.father?.contact,
+          },
+          mother: {
+            name: data.family?.mother?.name,
+            occupation: data.family?.mother?.occupation,
+            contact: data.family?.mother?.contact,
+          },
+          annualIncome: parseFloat(data.family?.annualIncome),
+        },
+        social: {
+          linkedin: data.social?.linkedin || "",
+          github: data.social?.github || "",
+          extracurricular: data.social?.extracurricular
+            ? data.social.extracurricular
+                .split("\n")
+                .map((activity) => activity.trim())
+            : [],
+        },
+      };
+
+      formData.append("profileData", JSON.stringify(formattedData));
+
+      await profileUpdateMutation.mutateAsync(formData);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Unable to submit. Check the highlighted fields and try again.");
+    }
+  };
+
+  const onInvalid = fields => {
+    let field = fields;
+    while (field && !field.message && !field.type) field = Object.values(field)[0];
+    toast.error(field?.message || "Check the highlighted fields before submitting.");
   };
 
   const renderStep = () => {
@@ -372,23 +320,28 @@ const StudentProfileForm = () => {
   if (isLoading) return <LoadingOverlay />;
   if (isError) return <ErrorOverlay statusCode={error?.response?.status} />;
 
+  if (isUpdateMode && !details) {
+    return <PlacementAssessment profile={profileData.data} onDetails={() => setDetails(true)} />;
+  }
   return (
     <motion.div className="min-h-screen bg-gray-50 py-8 px-4">
       <div className="max-w-4xl mx-auto">
         <motion.div className="bg-white rounded-xl shadow-2xl p-8">
+          {isUpdateMode && <button type="button" className="mb-4 text-indigo-700 underline"
+            onClick={() => setDetails(false)}>← Placement assessment</button>}
           <h1 className="text-3xl font-bold text-center mb-6 text-indigo-700">
             {isUpdateMode ? "Update Profile" : "Complete Your Profile"}
           </h1>
 
           <p className="mb-5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            Demo portal. Use fictional details and sample files only. Never enter real ID numbers or upload personal documents.
+            Demo portal. Use sample files only. Never enter real ID numbers or upload personal documents.
           </p>
           {!isUpdateMode && (
             <ProgressIndicator currentStep={currentStep} steps={steps} />
           )}
 
           <FormProvider {...methods}>
-            <form onSubmit={handleSubmit(onSubmit)}>
+            <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
               {isUpdateMode ? (
                 <>
                   <PersonalInfoStep
@@ -456,7 +409,7 @@ const StudentProfileForm = () => {
                   className="px-4 py-2 bg-indigo-500 text-white rounded-md hover:bg-indigo-600 ml-auto disabled:bg-indigo-300"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Submitting..." : "Submit"}
+                  {isSubmitting ? "Submitting…" : isUpdateMode || currentStep === steps.length - 1 ? "Save profile" : "Next"}
                 </motion.button>
               </div>
             </form>

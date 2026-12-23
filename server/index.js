@@ -56,6 +56,7 @@ async function start() {
   if (process.env.INITIAL_ADMIN_PASSWORD) await require("./seedAdmin")();
   try {
     await demoCampus.seedDemoCampus();
+    await demoCampus.seedDemoAssessments();
   } catch (error) {
     console.error("Demo import rolled back", error.name, error.code);
   }

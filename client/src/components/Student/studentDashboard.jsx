@@ -1,3 +1,4 @@
+import UniversityDirectory from "./UniversityDirectory";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ import LoadingOverlay from "../Global/LoadingOverlay";
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
+  const [facultyView, setFacultyView] = React.useState(false);
   const jwtToken = Cookies.get("userCookie");
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["student", "get", "dashboard"],
@@ -69,7 +71,10 @@ const StudentDashboard = () => {
     return <ErrorOverlay message={error.message} />;
   }
 
-  const student = data?.student;
+  const hasFaculty = Number.isFinite(data.student.predictions?.placement_probability) &&
+    data.student.predictions.source !== "student";
+  const student = { ...data.student, predictions: facultyView && hasFaculty
+    ? data.student.predictions : data.student.selfAssessment || data.student.predictions };
   const university = data?.university;
 
   // Format chart data for visualization
@@ -94,12 +99,14 @@ const StudentDashboard = () => {
       {student.collegeName && (
         <p className="text-center text-sm text-slate-600">University or college · {student.collegeName}</p>
       )}
-      {student.demoSignup && (
-        <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-4 text-sm text-indigo-950">
-          Your demo profile is optional. Use fictional details and sample files only.{" "}
-          <button className="font-semibold underline" onClick={() => navigate("/student/update-profile")}>Edit demo profile</button>
-        </div>
-      )}
+      <UniversityDirectory />
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-indigo-100 bg-indigo-50 p-5">
+        <p className="text-sm text-indigo-950">Use your marks, projects and internships to get a placement estimate.</p>
+        <button className="rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+          onClick={() => navigate("/student/update-profile")}>
+          {data.student.selfAssessment ? "Update assessment" : "Start assessment"}
+        </button>
+      </div>
       {/* AI Prediction Card */}
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="p-6">
@@ -109,8 +116,19 @@ const StudentDashboard = () => {
             </h2>
           </div>
 
-          {student.predictions && student.predictions.placement_probability !== undefined ? (
+          {hasFaculty && data.student.selfAssessment && (
+            <button className="mb-5 text-sm font-semibold text-indigo-700 underline" onClick={() => setFacultyView(!facultyView)}>
+              {facultyView ? "View my assessment" : "View faculty assessment"}
+            </button>
+          )}
+          {Number.isFinite(student.predictions?.placement_probability) ? (
+
             <div className="space-y-8">
+              <p className="text-sm text-slate-600">
+                {student.predictions.source === "student" ? "Your assessment" : "Faculty assessment"} · {student.predictions.branch}.
+                {" "}This score is a model estimate. Only recorded offers count as placements.
+                {!chartData.length && " Company matches appear when the score exceeds 50%."}
+              </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="p-6 bg-indigo-50 rounded-lg border border-indigo-100 flex flex-col justify-center items-center text-center shadow-inner">
                   <p className="text-sm font-semibold text-indigo-800 mb-2 uppercase tracking-wider">Placement Probability</p>
@@ -128,8 +146,8 @@ const StudentDashboard = () => {
 
               {chartData.length > 0 && (
                 <div className="pt-4 border-t border-gray-100">
-                  <h3 className="text-xl font-bold text-gray-800 mb-4">Detailed Company Match Probabilities</h3>
-                  <div className="h-80 w-full mb-2">
+                  <h3 className="text-xl font-bold text-gray-800 mb-4">Company match scores</h3>
+                  <div className="w-full overflow-x-auto mb-2"><div className="h-80 min-w-[660px]">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 45 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
@@ -161,7 +179,7 @@ const StudentDashboard = () => {
                           ))}
                         </Bar>
                       </BarChart>
-                    </ResponsiveContainer>
+                    </ResponsiveContainer></div>
                   </div>
                 </div>
               )}
@@ -172,19 +190,19 @@ const StudentDashboard = () => {
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                   <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">CGPA</p>
-                    <p className="text-2xl font-black text-gray-800">{student.predictions.cgpa || "N/A"}</p>
+                    <p className="text-2xl font-black text-gray-800">{student.predictions.cgpa ?? "N/A"}</p>
                   </div>
                   <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Avg Test Score</p>
-                    <p className="text-2xl font-black text-gray-800">{student.predictions.avg_test_score || "N/A"}</p>
+                    <p className="text-2xl font-black text-gray-800">{student.predictions.avg_test_score ?? "N/A"}</p>
                   </div>
                   <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Technical Score</p>
-                    <p className="text-2xl font-black text-gray-800">{student.predictions.technical_score || "N/A"}</p>
+                    <p className="text-2xl font-black text-gray-800">{student.predictions.technical_score ?? "N/A"}</p>
                   </div>
                   <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Aptitude Score</p>
-                    <p className="text-2xl font-black text-gray-800">{student.predictions.aptitude_score || "N/A"}</p>
+                    <p className="text-2xl font-black text-gray-800">{student.predictions.aptitude_score ?? "N/A"}</p>
                   </div>
                   <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Projects</p>
@@ -215,7 +233,7 @@ const StudentDashboard = () => {
           ) : (
             <div className="p-8 bg-gray-50 rounded-lg text-center text-gray-600 border border-gray-200">
               <p className="text-lg font-medium">No prediction data available yet.</p>
-              <p className="text-sm mt-2">Your faculty will review your profile to calculate your placement chances.</p>
+              <p className="text-sm mt-2">Start an assessment above to see your placement score and academic metrics.</p>
             </div>
           )}
         </div>

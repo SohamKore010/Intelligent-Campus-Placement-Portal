@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import React from "react";
 import { AlertOctagon } from "lucide-react";
 import Cookies from "js-cookie";
@@ -9,12 +10,14 @@ import { getUserRole } from "../../utils/auth";
 const ErrorOverlay = ({ statusCode }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const cache = useQueryClient();
   const role = getUserRole();
 
   const onClickLogin = () => {
     try {
       Cookies.remove("userCookie");
       dispatch(clearAuth());
+      cache.clear();
       if (role === "admin" || role === "super admin") {
         navigate("/login/admin");
       } else if (role === "head" || role === "coordinator") {
