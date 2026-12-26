@@ -56,9 +56,8 @@ async function start() {
   if (process.env.INITIAL_ADMIN_PASSWORD) await require("./seedAdmin")();
   try {
     await demoCampus.seedDemoCampus();
-    await demoCampus.seedDemoAssessments();
   } catch (error) {
-    console.error("Demo import rolled back", error.name, error.code);
+    console.error("Demo import paused at last committed batch", error.name, error.code);
   }
   if (process.env.PROFILE_REMINDERS === "enabled") scheduleProfileUpdateReminders();
   const port = process.env.PORT || 5000;

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-label="Demo campus">
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1">
+      <stop stop-color="#312e81"/><stop offset="1" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="360" fill="url(#sky)"/>
+  <g fill="none" stroke="#a5b4fc" stroke-width="2" opacity=".3">
+    <circle cx="360" cy="182" r="236"/><circle cx="360" cy="182" r="268"/>
+    <circle cx="360" cy="182" r="300"/><circle cx="360" cy="182" r="332"/>
+  </g>
+  <g stroke="#eef2ff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M260 143l100-59 100 59Z M288 168v62m47-62v62m50-62v62m47-62v62m-161 20h178m-198 23h218"/>
+    <circle cx="360" cy="118" r="6" fill="#eef2ff"/>
+  </g>
+</svg>

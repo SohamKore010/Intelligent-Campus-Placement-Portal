@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import StudentPages from "../StudentPages";
+import React, { useEffect, useState, useMemo } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import Cookies from "js-cookie";
 import { motion } from "framer-motion";
@@ -79,19 +80,34 @@ const StudentList = () => {
     direction: "asc",
   });
   const [selectedPlacementStatus, setSelectedPlacementStatus] = useState("");
-  const [updatedPlacements, setUpdatedPlacements] = useState(new Map());
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchQuery);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   const { control, reset } = useForm();
   const role = getUserRole();
   const isAdminRole = role === "admin" || role === "super admin";
   const isPlacementRole = role === "head" || role === "coordinator";
 
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ["students", "data"],
+  const params = {
+    page, search, university: selectedUniversity, degree: selectedDegree, branch: selectedBranch,
+    section: selectedSection, year: selectedYear, placement: selectedPlacementStatus,
+    sort: sortConfig.key, direction: sortConfig.direction,
+  };
+  const { data, isLoading, isError, error, isPlaceholderData } = useQuery({
+    queryKey: ["students", "data", role, params],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const response = await axios.get(
         `${import.meta.env.VITE_SERVER_API_URL}/students/data`,
         {
+          params,
           headers: {
             Authorization: `Bearer ${jwtToken}`,
           },
@@ -108,91 +124,8 @@ const StudentList = () => {
       : null;
   }, [isAdminRole, data, selectedUniversity]);
 
-  const filteredAndSortedStudents = useMemo(() => {
-    if (!data?.data?.students) return [];
-
-    let filtered = data.data.students;
-
-    if (isAdminRole && selectedUniversity) {
-      filtered = filtered.filter(
-        (student) => student.university === selectedUniversity
-      );
-    }
-    if (selectedDegree) {
-      filtered = filtered.filter(
-        (student) => student.degree === selectedDegree
-      );
-    }
-    if (selectedBranch) {
-      filtered = filtered.filter(
-        (student) => student.branch === selectedBranch
-      );
-    }
-    if (selectedSection) {
-      filtered = filtered.filter(
-        (student) => student.section === selectedSection
-      );
-    }
-    if (selectedSection) {
-      filtered = filtered.filter(
-        (student) => student.section === selectedSection
-      );
-    }
-    if (selectedYear) {
-      filtered = filtered.filter(
-        (student) => student?.graduationYear.toString() === selectedYear
-      );
-    }
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (student) =>
-          student.name.toLowerCase().includes(query) ||
-          student.email.toLowerCase().includes(query)
-      );
-    }
-    if (selectedPlacementStatus) {
-      filtered = filtered.filter((student) => {
-        if (updatedPlacements.has(student.id)) {
-          const updatedStatus = updatedPlacements.get(student.id).isPlaced;
-          return selectedPlacementStatus === "placed"
-            ? updatedStatus
-            : !updatedStatus;
-        }
-        return selectedPlacementStatus === "placed"
-          ? student.isPlaced
-          : !student.isPlaced;
-      });
-    }
-
-    return [...filtered].sort((a, b) => {
-      if (sortConfig.key === "name") {
-        const nameA = a.name.split(" ").pop().toLowerCase();
-        const nameB = b.name.split(" ").pop().toLowerCase();
-        return sortConfig.direction === "asc"
-          ? nameA.localeCompare(nameB)
-          : nameB.localeCompare(nameA);
-      }
-      if (sortConfig.key === "rollNumber") {
-        return sortConfig.direction === "asc"
-          ? a.rollNumber.localeCompare(b.rollNumber)
-          : b.rollNumber.localeCompare(a.rollNumber);
-      }
-      return 0;
-    });
-  }, [
-    data,
-    isAdminRole,
-    selectedUniversity,
-    selectedDegree,
-    selectedBranch,
-    selectedSection,
-    selectedYear,
-    searchQuery,
-    sortConfig,
-    selectedPlacementStatus,
-    updatedPlacements,
-  ]);
+  const students = data?.data?.students || [];
+  const pages = Math.ceil((data?.count || 0) / (data?.pageSize || 24));
 
   const availablePrograms = useMemo(() => {
     if (isAdminRole) {
@@ -252,22 +185,8 @@ const StudentList = () => {
     );
   }, [selectedDegree, selectedBranch, availablePrograms]);
 
-  const yearOptions = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          data?.data?.students
-            ?.filter((s) => s.graduationYear != null)
-            .map((s) => s.graduationYear)
-        )
-      )
-        .sort()
-        .map((year) => ({
-          value: year.toString(),
-          label: year.toString(),
-        })) || [],
-    [data]
-  );
+  const yearOptions = useMemo(() => (data?.data?.graduationYears || [])
+    .slice().sort().map(year => ({ value: String(year), label: String(year) })), [data]);
 
   const hasActiveFilters = useMemo(() => {
     return (
@@ -294,6 +213,8 @@ const StudentList = () => {
   ]);
 
   const resetFilters = () => {
+    setPage(1);
+    setSearch("");
     setSelectedUniversity("");
     setSelectedDegree("");
     setSelectedBranch("");
@@ -342,7 +263,7 @@ const StudentList = () => {
         </div>
         <div className="bg-indigo-100 px-4 py-2 rounded-lg">
           <span className="text-indigo-700 font-medium">
-            Total Students: {filteredAndSortedStudents.length}
+            Total Students: {data.count.toLocaleString("en-IN")}
           </span>
         </div>
       </div>
@@ -367,6 +288,7 @@ const StudentList = () => {
                     value={field.value || null}
                     onChange={(option) => {
                       field.onChange(option);
+                    setPage(1);
                       setSelectedPlacementStatus(option?.value || "");
                     }}
                     placeholder="Select Status"
@@ -388,10 +310,13 @@ const StudentList = () => {
                     options={universityOptions}
                     value={universityOptions.find(
                       (option) => option.value === selectedUniversity
-                    )}
+                    ) || null}
                     onChange={(option) => {
                       field.onChange(option);
-                      setSelectedUniversity(option.value);
+                    setPage(1);
+                      setSelectedUniversity(option?.value || "");
+                      setSelectedYear("");
+                      setSelectedSection("");
                       setSelectedDegree("");
                       setSelectedBranch("");
                     }}
@@ -410,10 +335,12 @@ const StudentList = () => {
               render={({ field }) => (
                 <CustomSelect
                   options={degreeOptions}
-                  value={field.value || null}
+                  value={degreeOptions.find(o => o.value === selectedDegree) || null}
                   onChange={(option) => {
                     field.onChange(option);
+                    setPage(1);
                     setSelectedDegree(option?.value || "");
+                    setSelectedSection("");
                     setSelectedBranch("");
                   }}
                   placeholder="Select Degree"
@@ -431,9 +358,10 @@ const StudentList = () => {
               render={({ field }) => (
                 <CustomSelect
                   options={branchOptions}
-                  value={field.value || null}
+                  value={branchOptions.find(o => o.value === selectedBranch) || null}
                   onChange={(option) => {
                     field.onChange(option);
+                    setPage(1);
                     setSelectedBranch(option?.value || "");
                     setSelectedSection("");
                   }}
@@ -453,9 +381,10 @@ const StudentList = () => {
               render={({ field }) => (
                 <CustomSelect
                   options={sectionOptions}
-                  value={field.value || null}
+                  value={sectionOptions.find(o => o.value === selectedSection) || null}
                   onChange={(option) => {
                     field.onChange(option);
+                    setPage(1);
                     setSelectedSection(option?.value || "");
                   }}
                   placeholder="Select Section"
@@ -474,9 +403,10 @@ const StudentList = () => {
               render={({ field }) => (
                 <CustomSelect
                   options={yearOptions}
-                  value={field.value || null}
+                  value={yearOptions.find(o => o.value === selectedYear) || null}
                   onChange={(option) => {
                     field.onChange(option);
+                    setPage(1);
                     setSelectedYear(option?.value || "");
                   }}
                   placeholder="Select Year"
@@ -499,7 +429,7 @@ const StudentList = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name or email..."
+              placeholder="Search by name, roll number or email…"
               className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
           </div>
@@ -520,12 +450,13 @@ const StudentList = () => {
           {/* Sort Buttons */}
           <div className="flex gap-2 flex-wrap">
             <button
-              onClick={() =>
+              onClick={() => {
+                setPage(1);
                 setSortConfig({
                   key: "name",
                   direction: sortConfig.direction === "asc" ? "desc" : "asc",
-                })
-              }
+                });
+              }}
               className={`px-4 py-2 rounded-lg border ${
                 sortConfig.key === "name"
                   ? "bg-indigo-500 text-white"
@@ -541,12 +472,13 @@ const StudentList = () => {
                 ))}
             </button>
             <button
-              onClick={() =>
+              onClick={() => {
+                setPage(1);
                 setSortConfig({
                   key: "rollNumber",
                   direction: sortConfig.direction === "asc" ? "desc" : "asc",
-                })
-              }
+                });
+              }}
               className={`px-4 py-2 rounded-lg border ${
                 sortConfig.key === "rollNumber"
                   ? "bg-indigo-500 text-white"
@@ -565,14 +497,15 @@ const StudentList = () => {
         </div>
       </div>
 
+      <StudentPages page={page} pages={pages} onChange={setPage} disabled={isPlaceholderData} />
       {/* Students Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-        {filteredAndSortedStudents.map((student, index) => (
+        {students.map((student, index) => (
           <motion.div
-            key={student.rollNumber}
+            key={student.id}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: index * 0.1 }}
+            transition={{ duration: 0.3, delay: index * 0.01 }}
             className="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition-shadow"
           >
             {/* Student Card Header */}
@@ -681,7 +614,7 @@ const StudentList = () => {
       </div>
 
       {/* Empty State */}
-      {filteredAndSortedStudents.length === 0 && (
+      {students.length === 0 && (
         <div className="text-center text-gray-500 mt-8">
           <Users className="mx-auto mb-4" size={48} />
           <p>No students found matching the current filters.</p>

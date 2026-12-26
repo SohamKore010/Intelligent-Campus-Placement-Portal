@@ -8,7 +8,7 @@ exports.dashboard = async (req, res) => {
     const facultyId = req.faculty._id;
 
     const faculty = await Faculty.findById(facultyId)
-      .populate("university")
+      .populate("university", "name")
       .lean();
 
     if (!faculty) {

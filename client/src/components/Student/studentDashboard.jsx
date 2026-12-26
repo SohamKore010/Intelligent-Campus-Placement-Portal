@@ -252,7 +252,7 @@ const StudentDashboard = () => {
             </div>
             <div>
               <h2 className="text-2xl font-bold text-gray-800">
-                {university.name}
+                {university.name}{university.demoCampus && " · Demo campus"}
               </h2>
               <a
                 href={university.website}

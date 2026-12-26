@@ -32,7 +32,7 @@ test("bounds are inclusive, model percentages convert once and invalid ranges ar
 });
 
 test("each demo serial has valid features and bounded scores", () => {
-  assert.equal(Object.keys(scores).length, 1000);
+  assert.equal(Object.keys(scores).length, 10000);
   for (const row of sampleCohort(2027)) {
     const score = scores[row.serial];
     assert(assessmentInput({ ...row, ...score }));

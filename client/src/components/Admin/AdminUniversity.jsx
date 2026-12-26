@@ -49,7 +49,7 @@ const AdminUniversity = () => {
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
     refetchOnMount: false,
-    refetchInterval: 5000,
+
     retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
@@ -163,7 +163,7 @@ const AdminUniversity = () => {
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredUniversities.map((university) => (
-              <UniversityCard key={university.id} university={university} />
+              <UniversityCard key={university._id} university={university} />
             ))}
           </div>
         </>
@@ -432,7 +432,9 @@ const UniversityCard = ({ university, onViewProfile }) => {
             <h2 className="text-xl font-semibold text-gray-800">
               {university.name}
             </h2>
-            <p className="text-indigo-600 font-medium">{university.type}</p>
+            {university.demoImported != null && (
+              <p className="mt-2 text-sm font-medium text-indigo-700">{university.demoImported.toLocaleString("en-IN")} demo students</p>
+            )}
           </div>
         </div>
 

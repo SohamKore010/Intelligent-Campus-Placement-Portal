@@ -12,6 +12,7 @@ function totals(rows) {
 }
 
 export default function DemoSummary() {
+  const [university, setUniversity] = useState("");
   const [branch, setBranch] = useState("");
   const { data: rows = [], isPending, refetch } = useQuery({
     queryKey: ["demo-summary"], staleTime: 120000, retry: 1,
@@ -21,7 +22,9 @@ export default function DemoSummary() {
       return (await response.json()).rows;
     },
   });
-  const selected = rows.filter(row => !branch || row.branch === branch);
+  const universities = [...new Set(rows.map(row => row.university).filter(Boolean))];
+  const scoped = rows.filter(row => !university || row.university === university);
+  const selected = scoped.filter(row => !branch || row.branch === branch);
   const years = [...new Set(selected.map(row => row.year))].sort();
   const { students, placed, offers, totalCtc, assessed, scoreTotal } = totals(selected);
   return (
@@ -30,20 +33,26 @@ export default function DemoSummary() {
         <GraduationCap size={26} /> Intelligent Campus Placement Portal
       </div>
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Campus placements</h1>
-      <p className="mt-3 mb-7 text-sm text-slate-600">Demo University · Placement analytics</p>
+      <p className="mt-3 mb-7 text-sm text-slate-600">Demo analytics · These results illustrate the portal and do not represent official university statistics.</p>
       {isPending ? <p role="status">Loading placement data…</p> : !rows.length ? (
         <button className="text-indigo-700 underline" onClick={() => refetch()}>Reload demo statistics</button>
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <label htmlFor="demo-university" className="text-xs font-semibold uppercase tracking-wider text-slate-600">University</label>
+          <select id="demo-university" value={university} onChange={e => setUniversity(e.target.value)}
+            className="mt-1 mb-4 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">All universities</option>
+            {universities.map(name => <option key={name} value={name}>{name}</option>)}
+          </select>
           <label htmlFor="demo-branch" className="text-xs font-semibold uppercase tracking-wider text-slate-600">Branch</label>
           <select id="demo-branch" value={branch} onChange={e => setBranch(e.target.value)}
             className="mt-1 mb-6 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
             <option value="">All branches</option>
-            {[...new Set(rows.map(row => row.branch))].map(name => <option key={name}>{name}</option>)}
+            {[...new Set(scoped.map(row => row.branch))].map(name => <option key={name}>{name}</option>)}
           </select>
-          <dl className="grid grid-cols-2 gap-5">
-            {[["Students", students.toLocaleString("en-IN")], ["Students placed", placed],
-              ["Offers", offers], ["Average package", offers ? (totalCtc / offers / 100000).toFixed(2) + " LPA" : "—"]]
+          <dl aria-live="polite" className="grid grid-cols-2 gap-5">
+            {[["Students", students.toLocaleString("en-IN")], ["Students placed", placed.toLocaleString("en-IN")],
+              ["Offers", offers.toLocaleString("en-IN")], ["Average package", offers ? (totalCtc / offers / 100000).toFixed(2) + " LPA" : "—"]]
               .map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-sm text-slate-600">{label}</dt>
@@ -59,6 +68,25 @@ export default function DemoSummary() {
               </div>
               <p className="mt-1 text-xs">Average prediction for {assessed.toLocaleString("en-IN")} demo students. The chart below uses recorded offers.</p>
             </div>
+          )}
+          {universities.length > 1 && (
+            <details className="mt-5 text-sm">
+              <summary className="cursor-pointer font-semibold text-indigo-700">Compare demo universities</summary>
+              <table className="mt-3 w-full text-right text-xs tabular-nums">
+                <caption className="mb-2 text-left text-slate-500">{branch || "All branches"} · all graduation years</caption>
+                <thead><tr><th className="text-left">University</th><th>Students</th><th className="pl-2">Placed</th></tr></thead>
+                <tbody>{universities.map(name => {
+                  const group = totals(rows.filter(r => r.university === name && (!branch || r.branch === branch)));
+                  return (
+                    <tr key={name} className="border-b border-slate-100">
+                      <th scope="row" className="py-2 pr-2 text-left font-medium">{name}</th>
+                      <td>{group.students.toLocaleString("en-IN")}</td>
+                      <td className="pl-2">{group.students ? (100 * group.placed / group.students).toFixed(1) + "%" : "—"}</td>
+                    </tr>
+                  );
+                })}</tbody>
+              </table>
+            </details>
           )}
           <h2 className="mt-6 border-t border-slate-200 pt-5 text-sm font-semibold">Placement rate by graduation year</h2>
           {years.map(year => {

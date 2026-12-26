@@ -88,6 +88,7 @@ const UniversityInfo = ({ university, universityId, degreePrograms }) => {
           )}
         </div>
         <div className="w-full md:w-3/4 space-y-4">
+          {university.demoImported != null && <p className="text-sm font-semibold text-indigo-700">Demo campus · {university.demoImported.toLocaleString("en-IN")} sample students</p>}
           <h1 className="text-3xl font-bold text-gray-900">
             {university.name}
           </h1>

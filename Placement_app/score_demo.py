@@ -29,5 +29,7 @@ for row in records:
         "company": result["company"],
         "company_probabilities": {k: round(v, 6) for k, v in result["company_probabilities"].items()},
     }
-Path("../server/data/demoAssessments.json").write_text(json.dumps(outputs, separators=(",", ":")) + "\n")
+# One row per line makes it easier to compare future changes.
+lines = [json.dumps(k) + ":" + json.dumps(v, separators=(",", ":")) for k, v in outputs.items()]
+Path("../server/data/demoAssessments.json").write_text("{\n" + ",\n".join(lines) + "\n}\n")
 print(len(outputs), "assessments,", sum(v["placement_probability"] > .5 for v in outputs.values()), "above 50%")

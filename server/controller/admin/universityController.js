@@ -8,7 +8,7 @@ const { generateRandomPassword } = require("../../services/randomPassword");
 
 exports.universityData = async (req, res) => {
   try {
-    const universityData = await University.find().populate("faculties");
+    const universityData = await University.find().select("_id name logo demoImported").lean();
     res.status(200).json({
       success: true,
       data: universityData,

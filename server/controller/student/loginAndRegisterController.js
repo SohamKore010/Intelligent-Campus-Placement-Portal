@@ -1,3 +1,4 @@
+const { campuses } = require("../../services/demoCampuses");
 const { campus, isDemoSignup } = require("../../services/demoCampus");
 const { Student } = require("../../models/Student");
 const University = require("../../models/University");
@@ -16,7 +17,7 @@ exports.createStudentAccount = async (req, res) => {
   const { password, universityId } = req.body;
   const firstName = clean(req.body.firstName);
   const lastName = clean(req.body.lastName);
-  const collegeName = clean(req.body.universityName) || (universityId === campus._id ? campus.name : "");
+  const collegeName = clean(req.body.universityName) || (universityId === campus._id ? campuses[0].name : "");
   const phoneNumber = clean(req.body.phoneNumber);
 
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) || email.endsWith(".invalid")) {

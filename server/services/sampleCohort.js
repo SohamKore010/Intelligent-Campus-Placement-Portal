@@ -39,19 +39,23 @@ const recruiters = [
   ["Satpura Technologies", "Engineering Trainee", 380000],
 ];
 
-function sampleCohort(year) {
+function sampleCohort(year, size = 10000) {
   let seed = 202612;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
   const pick = options => options[Math.floor(random() * options.length)];
-  return Array.from({ length: 1000 }, (_, index) => {
+  return Array.from({ length: size }, (_, index) => {
     const n = (index * 773 + 107) % 1000;
     const branchIndex = pick([0, 0, 0, 1, 1, 2, 2, 3, 3, 4]);
     const [branch, ...skills] = branches[branchIndex];
     const [city, state] = pick(cities);
-    const batch = Math.floor(index / 250);
+    // Keep the original 1,000 records byte-for-byte reproducible. Rotate later
+    // batches so every campus has students from all four graduation years.
+    const batch = index < 1000 ? Math.floor(index / 250) : index % 4;
+    const block = Math.floor(index / 1000);
+    const middle = block ? " " + "AKMPRSTVN"[(block - 1 + n) % 9] + "." : "";
     const cgpa = Number((5.1 + (random() + random()) * 2.43).toFixed(2));
     const backlogs = random() > Math.min(0.96, 0.68 + (cgpa - 6) / 10) ? pick([1, 1, 2, 3]) : 0;
     const chance = [0.77, 0.83, 0.87, 0.53][batch] + (cgpa - 7.5) * 0.11 - backlogs * 0.12;
@@ -63,7 +67,7 @@ function sampleCohort(year) {
     }
     return {
       serial: String(index + 1).padStart(4, "0"),
-      firstName: firstNames[n % 40], lastName: surnames[Math.floor(n / 40)],
+      firstName: firstNames[n % 40] + middle, lastName: surnames[Math.floor(n / 40)],
       city, state, branch, skills, section: pick(["A", "B"]),
       graduationYear: year - 3 + batch, cgpa, backlogs, offers,
     };

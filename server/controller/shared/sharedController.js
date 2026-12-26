@@ -319,15 +319,48 @@ exports.getAllStudents = async (req, res) => {
   try {
     const { userType, user } = req;
 
-    const baseQuery = Student.find()
-      .populate({
-        path: "academic.university",
-        select: "name degreePrograms",
-      })
-      .select(
-        "_id isSample personal.firstName personal.lastName academic.collegeName academic.university academic.degreeProgram academic.branch academic.section academic.rollNumber personal.collegeEmail academic.graduationYear placement"
-      );
+    const staff = ["Head", "Coordinator"].includes(userType);
+    if (!staff && !["Admin", "Super Admin"].includes(userType)) return res.sendStatus(403);
+    if (staff && !user.university) return res.sendStatus(403);
 
+    const campuses = await University.find(staff ? { _id: user.university } : {})
+      .select("name degreePrograms").lean();
+    const universities = campuses.map(u => ({
+      id: u._id, name: u.name,
+      programs: u.degreePrograms.map(p => ({ degree: p.programName, branches: p.branches })),
+    }));
+    if (staff && !universities.length) return res.sendStatus(403);
+
+    const { university, degree, branch, section, year, placement, search, sort, direction } = req.query;
+    const match = {};
+    if (staff) match["academic.university"] = user.university;
+    else if (university) {
+      const selected = universities.find(u => u.name === university);
+      if (!selected) return res.status(400).json({ message: "Unknown university." });
+      match["academic.university"] = selected.id;
+    }
+    const years = Student.distinct("academic.graduationYear", { ...match });
+    for (const [path, value] of Object.entries({ degreeProgram: degree, branch, section })) {
+      if (typeof value === "string" && value) match["academic." + path] = value;
+    }
+    if (year && /^\d{4}$/.test(year)) match["academic.graduationYear"] = Number(year);
+    if (placement) match["placement.isPlaced"] = placement === "placed";
+    if (typeof search === "string" && search.trim()) {
+      const text = { $concat: ["$personal.firstName", " ", "$personal.lastName", " ",
+        "$personal.collegeEmail", " ", { $ifNull: ["$academic.rollNumber", ""] }] };
+      match.$expr = { $gte: [{ $indexOfCP: [{ $toLower: text }, { $literal: search.trim().toLowerCase() }] }, 0] };
+    }
+    const pageSize = 24;
+    const page = Math.max(1, Math.min(100000, parseInt(req.query.page, 10) || 1));
+    const order = direction === "desc" ? -1 : 1;
+    const sorting = sort === "rollNumber" ? { "academic.rollNumber": order }
+      : { "personal.lastName": order, "personal.firstName": order };
+    const [students, count, graduationYears] = await Promise.all([
+      Student.find(match).select("isSample personal.firstName personal.lastName personal.collegeEmail academic placement")
+        .sort({ ...sorting, _id: 1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
+      Student.countDocuments(match), years,
+    ]);
+    const labels = new Map(universities.map(u => [String(u.id), u.name]));
     const mapStudent = (student) => ({
       id: student._id,
       isSample: Boolean(student.isSample),
@@ -339,82 +372,18 @@ exports.getAllStudents = async (req, res) => {
       rollNumber: student.academic.rollNumber,
       email: student.personal.collegeEmail,
       graduationYear: student.academic.graduationYear,
-      university: student.academic.university.name,
+      university: labels.get(String(student.academic.university)),
       isPlaced: student.placement?.isPlaced || false,
       placement: student.placement || { isPlaced: false, offers: [] },
     });
 
-    let students;
-
-    if (userType === "Head" || userType === "Coordinator") {
-      const faculty = await Faculty.findById(user._id).populate({
-        path: "university",
-        select: "name degreePrograms",
-      });
-
-      if (!faculty) {
-        return res.status(403).json({
-          success: false,
-          message: "Faculty not found",
-        });
-      }
-
-      students = await baseQuery
-        .where("academic.university")
-        .equals(faculty.university._id)
-        .exec();
-
-      const universityPrograms = faculty.university.degreePrograms.map(
-        (program) => ({
-          degree: program.programName,
-          branches: program.branches,
-        })
-      );
-
-      const formattedResponse = {
-        success: true,
-        count: students.length,
-        data: {
-          students: students.map(mapStudent),
-          university: {
-            name: faculty.university.name,
-            programs: universityPrograms,
-          },
-        },
-      };
-
-      return res.status(200).json(formattedResponse);
-    } else if (userType === "Admin" || userType === "Super Admin") {
-      students = await baseQuery.exec();
-
-      const universities = await mongoose
-        .model("University")
-        .find()
-        .select("name degreePrograms");
-
-      const formattedResponse = {
-        success: true,
-        count: students.length,
-        data: {
-          students: students.map(mapStudent),
-          universities: universities.map((univ) => ({
-            id: univ._id,
-            name: univ.name,
-            programs: univ.degreePrograms.map((program) => ({
-              degree: program.programName,
-              branches: program.branches,
-            })),
-          })),
-        },
-      };
-
-      return res.status(200).json(formattedResponse);
-    } else {
-      return res.status(403).json({
-        success: false,
-        message: "Unauthorized access: Invalid role",
-      });
-    }
+    return res.json({
+      success: true, count, page, pageSize,
+      data: {
+        students: students.map(mapStudent), graduationYears: graduationYears.filter(Number.isFinite),
+        ...(staff ? { university: universities[0] } : { universities }),
+      },
+    });
   } catch (error) {
     console.error("Error in getAllStudents:", error);
     return res.status(500).json({

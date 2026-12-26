@@ -1,3 +1,4 @@
+import StudentPages from "../StudentPages";
 // StudentSection.jsx
 import React, { useState } from "react";
 import { Search } from "lucide-react";
@@ -92,39 +93,7 @@ const StudentSection = ({ students = [], universityId }) => {
         <NoItems />
       )}
 
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center mt-6 gap-2">
-          <button
-            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-            disabled={currentPage === 1}
-            className="px-3 py-1 border rounded-md disabled:opacity-50"
-          >
-            Previous
-          </button>
-          {[...Array(totalPages)].map((_, index) => (
-            <button
-              key={index + 1}
-              onClick={() => setCurrentPage(index + 1)}
-              className={`px-3 py-1 border rounded-md ${
-                currentPage === index + 1
-                  ? "bg-indigo-600 text-white"
-                  : "hover:bg-gray-50"
-              }`}
-            >
-              {index + 1}
-            </button>
-          ))}
-          <button
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-            }
-            disabled={currentPage === totalPages}
-            className="px-3 py-1 border rounded-md disabled:opacity-50"
-          >
-            Next
-          </button>
-        </div>
-      )}
+      <StudentPages page={currentPageSafe} pages={totalPages} onChange={setCurrentPage} />
     </div>
   );
 };

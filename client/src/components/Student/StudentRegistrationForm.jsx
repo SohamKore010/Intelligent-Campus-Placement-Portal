@@ -26,6 +26,9 @@ function Field({ label, name, type = "text", ...options }) {
   );
 }
 
+const demoNames = ["Savitribai Phule Pune University", "BATU", "Shivaji University", "Mumbai University", "DY Patil University"];
+const otherNames = universities.map(([name]) => name).filter(name => !demoNames.includes(name) && name !== "University of Mumbai");
+
 export default function StudentRegistrationForm() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
@@ -77,12 +80,17 @@ export default function StudentRegistrationForm() {
               name={university === "other" ? undefined : "universityName"}
               className="mt-1 mb-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900">
               <option value="">Select your university</option>
-              {universities.map(([name]) => <option key={name}>{name}</option>)}
+              <optgroup label="Demo universities">
+                {demoNames.map(name => <option key={name}>{name}</option>)}
+              </optgroup>
+              <optgroup label="Other universities">
+                {otherNames.map(name => <option key={name}>{name}</option>)}
+              </optgroup>
               <option value="other">Other · enter manually</option>
             </select>
             {university === "other" && <Field name="universityName" label="University or college name" minLength={3} maxLength={100}
               placeholder="Type your university name" autoComplete="organization" />}
-            <p className="mt-1 text-xs text-slate-500">Your profile displays this name. Your account belongs to Demo University.</p>
+            <p className="mt-1 text-xs text-slate-500">This name appears on your profile. All public signups use the Pune demo campus.</p>
           </div>
           <Field name="email" label="Student email" type="email" autoComplete="username" maxLength={254} />
           <Field name="phoneNumber" label="Phone number" type="tel" inputMode="numeric" pattern="[0-9]{10}"

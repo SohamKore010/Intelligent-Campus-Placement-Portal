@@ -14,7 +14,7 @@ exports.getStudentDashboard = async (req, res) => {
     const universityId = student.academic.university;
 
     // Fetch university details using the university ID
-    const university = await University.findById(universityId);
+    const university = await University.findById(universityId).select("-placement").lean();
 
     if (!university) {
       return res.status(404).json({ error: "University not found" });
@@ -36,6 +36,7 @@ exports.getStudentDashboard = async (req, res) => {
       university: {
         _id: university._id,
         name: university.name,
+        demoCampus: university.demoImported != null,
         website: university.website,
         logo: university.logo,
         email: university.email,
