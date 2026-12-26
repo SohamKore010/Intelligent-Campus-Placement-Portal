@@ -4,19 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import Cookies from "js-cookie";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell
-} from "recharts";
+import { Welcome, UniversityMark } from "../Portal/Identity";
+import { MatchChart } from "../Portal/Charts";
+import { getUserId } from "../../utils/auth";
 import ErrorOverlay from "../Global/ErrorOverlay";
 import LoadingOverlay from "../Global/LoadingOverlay";
-// import Cookies from "js-cookie";
+import { BrainCircuit } from "lucide-react";
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
@@ -88,17 +81,9 @@ const StudentDashboard = () => {
     : [];
 
   return (
-    <div className="p-8 space-y-8 pt-4 bg-gray-50">
-      {/* Greeting Header */}
-      <div className="bg-indigo-600 text-white p-6 rounded-lg shadow-lg">
-        <h1 className="text-3xl font-semibold text-center">
-          {getGreeting()}, {student.name}
-        </h1>
-      </div>
-
-      {student.collegeName && (
-        <p className="text-center text-sm text-slate-600">University or college · {student.collegeName}</p>
-      )}
+    <div className="portal-board">
+      <Welcome role="Student" student={{id:getUserId()}} title={getGreeting() + ", " + student.name}
+        subtitle={student.collegeName} />
       <UniversityDirectory />
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-indigo-100 bg-indigo-50 p-5">
         <p className="text-sm text-indigo-950">Use your marks, projects and internships to get a placement estimate.</p>
@@ -112,7 +97,7 @@ const StudentDashboard = () => {
         <div className="p-6">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-2xl font-bold text-gray-800 flex items-center">
-              <span className="mr-2">🔮</span> AI Placement Predictor
+              <BrainCircuit className="mr-2 text-indigo-600" /> AI Placement Predictor
             </h2>
           </div>
 
@@ -144,50 +129,12 @@ const StudentDashboard = () => {
                 </div>
               </div>
 
-              {chartData.length > 0 && (
-                <div className="pt-4 border-t border-gray-100">
-                  <h3 className="text-xl font-bold text-gray-800 mb-4">Company match scores</h3>
-                  <div className="w-full overflow-x-auto mb-2"><div className="h-80 min-w-[660px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 45 }}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
-                        <XAxis
-                          dataKey="name"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fill: '#6B7280', fontSize: 13, fontWeight: 500 }}
-                          interval={0}
-                          angle={-45}
-                          textAnchor="end"
-                        />
-                        <YAxis
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fill: '#9CA3AF', fontSize: 13 }}
-                          domain={[0, 100]}
-                          tickFormatter={(val) => `${val}%`}
-                        />
-                        <Tooltip
-                          cursor={{ fill: '#F8FAFC' }}
-                          contentStyle={{ borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)', padding: '12px' }}
-                          itemStyle={{ fontWeight: 'bold' }}
-                          formatter={(value) => [`${value}%`, 'Placement Match']}
-                        />
-                        <Bar dataKey="probability" radius={[6, 6, 0, 0]} animationDuration={1500}>
-                          {chartData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={index === 0 ? '#4F46E5' : '#818CF8'} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer></div>
-                  </div>
-                </div>
-              )}
+              {chartData.length > 0 && <MatchChart data={chartData} />}
 
               {/* Evaluated Metrics (Read Only) */}
               <div className="pt-6 border-t border-gray-100 mt-6">
                 <h3 className="text-xl font-bold text-gray-800 mb-6">Profile Metrics Evaluated</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">CGPA</p>
                     <p className="text-2xl font-black text-gray-800">{student.predictions.cgpa ?? "N/A"}</p>
@@ -243,13 +190,7 @@ const StudentDashboard = () => {
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="p-6">
           <div className="flex items-center space-x-4 mb-4">
-            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-md">
-              <img
-                src={university.logo}
-                alt={university.name}
-                className="w-12 h-12 object-contain"
-              />
-            </div>
+            <UniversityMark name={university.name} fallback={university.logo} size={56} />
             <div>
               <h2 className="text-2xl font-bold text-gray-800">
                 {university.name}{university.demoCampus && " · Demo campus"}

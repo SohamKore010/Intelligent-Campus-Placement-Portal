@@ -1,3 +1,4 @@
+import { UniversityMark } from "../../Portal/Identity";
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Mail, MapPin, Globe, Upload, X } from "lucide-react";
@@ -52,12 +53,8 @@ const UniversityInfo = ({ university, universityId, degreePrograms }) => {
     <div className="bg-white rounded-lg shadow-sm p-8 mb-8">
       <div className="flex flex-col md:flex-row gap-8">
         <div className="w-full md:w-1/4 relative group">
-          <img
-            src={university.logo}
-            alt={university.name}
-            className="w-full h-auto rounded-lg"
-          />
-          <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-50 transition-opacity rounded-lg flex items-center justify-center">
+          <UniversityMark name={university.name} fallback={university.logo} size={140} full />
+          <div className="absolute inset-0 bg-transparent group-hover:bg-black/50 transition-opacity rounded-lg flex items-center justify-center">
             <label className="hidden group-hover:flex items-center gap-2 cursor-pointer">
               <input
                 type="file"

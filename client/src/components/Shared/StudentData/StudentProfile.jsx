@@ -1,3 +1,4 @@
+import { StudentAvatar } from "../../Portal/Identity";
 import React, { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -398,7 +399,7 @@ const StudentProfile = () => {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <UserCircle className="w-24 h-24 text-indigo-300" />
+              <StudentAvatar student={student} size={160} />
             )}
           </motion.div>
           <div className="text-center md:text-left flex-1">

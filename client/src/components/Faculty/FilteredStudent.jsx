@@ -1,3 +1,4 @@
+import { StudentAvatar } from "../Portal/Identity";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -17,7 +18,6 @@ import {
 import { FaSort, FaSortUp, FaSortDown, FaDatabase } from "react-icons/fa";
 import FeatureFilters from "./FeatureFilters";
 import Cookies from "js-cookie";
-import * as XLSX from "xlsx";
 import CustomSelect from "../Global/CustomSelect";
 import NotificationButton from "../Global/Notification/NotificationButton";
 
@@ -372,6 +372,7 @@ const FilteredStudents = () => {
       });
 
       // Create and style the worksheet
+      const XLSX = await import("xlsx");
       const worksheet = XLSX.utils.json_to_sheet(excelData);
       const columnWidths = activeColumns.map(() => ({ wch: 15 }));
       worksheet["!cols"] = columnWidths;
@@ -578,7 +579,7 @@ const FilteredStudents = () => {
                           className="p-3 text-sm text-gray-600"
                         >
                           {column.key === "fullName"
-                            ? `${student.personal.firstName} ${student.personal.lastName}`
+                            ? <span className="student-name"><StudentAvatar student={student} size={36} />{student.personal.firstName} {student.personal.lastName}</span>
                             : getNestedValue(student, column.path)}
                         </td>
                       ))}

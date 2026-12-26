@@ -1,0 +1,26 @@
+Intelligent Campus Placement Portal | Visual credits
+
+University marks identify the campuses in the demo. They belong to their respective institutions. The sample figures are not university reports or endorsements.
+
+Savitribai Phule Pune University
+https://www.unipune.ac.in/uop_files/uop_logo.jpg
+Dr. Babasaheb Ambedkar Technological University (BATU)
+https://dbatu.ac.in/wp-content/uploads/2016/12/logo.png
+Shivaji University
+https://www.unishivaji.ac.in/images/uni_logo.png
+University of Mumbai
+https://mu.ac.in/images/logo.png
+D Y Patil University, Pune (Ambi)
+https://dypatiluniversitypune.edu.in/images/logo.png
+
+Avatars | Avataaars by Pablo Stanley, generated using DiceBear
+https://www.dicebear.com/styles/avataaars/
+
+Photography | Unsplash, https://unsplash.com/license
+https://images.unsplash.com/photo-1523240795612-9a054b0db644
+https://images.unsplash.com/photo-1524178232363-1fb2b075b655
+https://images.unsplash.com/photo-1562774053-701939374585
+https://images.unsplash.com/photo-1498243691581-b145c3f54a5a
+https://images.unsplash.com/photo-1627556704302-624286467c65
+
+Type | DM Sans and Plus Jakarta Sans, SIL Open Font License (see /fonts/)

@@ -1,19 +1,11 @@
+import { StudentAvatar } from "../Portal/Identity";
 import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import Cookies from "js-cookie";
 import { ArrowLeft } from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell
-} from "recharts";
+import { MatchChart } from "../Portal/Charts";
 import LoadingOverlay from "../Global/LoadingOverlay";
 import ErrorOverlay from "../Global/ErrorOverlay";
 
@@ -79,7 +71,7 @@ const StudentPredictionResults = () => {
             <ArrowLeft className="w-5 h-5 mr-2" /> Back to Students
           </button>
           <h1 className="text-3xl font-bold text-gray-900">AI Prediction Results</h1>
-          <p className="text-gray-500 mt-1 text-lg">Placement estimate for {name} · {predictions.source || "Faculty"} assessment</p>
+          <p className="student-name text-gray-500 mt-2 text-lg"><StudentAvatar student={student} size={46} />Placement estimate for {name} · {predictions.source || "Faculty"} assessment</p>
         </div>
       </div>
 
@@ -97,54 +89,8 @@ const StudentPredictionResults = () => {
         </div>
       </div>
 
-      {/* Analytics Graph */}
-      <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mt-8">
-        <div className="mb-8 border-b pb-4">
-          <h3 className="text-2xl font-bold text-gray-800">Company match scores</h3>
-          <p className="text-md text-gray-500 mt-1">Matches combine the model score, skills and academic thresholds. Only recorded offers count as placements.</p>
-        </div>
-        
-        {chartData.length > 0 ? (
-          <div className="h-96 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 65 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                <XAxis 
-                  dataKey="name" 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fill: '#4b5563', fontSize: 13, fontWeight: 500 }} 
-                  interval={0}
-                  angle={-45}
-                  textAnchor="end"
-                />
-                <YAxis 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fill: '#9ca3af', fontSize: 13 }}
-                  domain={[0, 100]}
-                  tickFormatter={(val) => `${val}%`}
-                />
-                <Tooltip 
-                  cursor={{ fill: '#f8fafc' }}
-                  contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', padding: '12px' }}
-                  itemStyle={{ fontWeight: 'bold' }}
-                  formatter={(value) => [`${value}%`, 'Placement Match']}
-                />
-                <Bar dataKey="probability" radius={[6, 6, 0, 0]} animationDuration={1500}>
-                  {chartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={index === 0 ? '#4F46E5' : '#a5b4fc'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        ) : (
-           <div className="flex justify-center items-center h-48 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-             <p className="text-center text-gray-500">Company matches appear when the model score exceeds 50%.</p>
-           </div>
-        )}
-      </div>
+      {chartData.length > 0 ? <MatchChart data={chartData} /> :
+        <p>Company matches appear when the score exceeds 50%.</p>}
 
       {/* Evaluated Metrics (Read Only) */}
       <div className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 mt-8">

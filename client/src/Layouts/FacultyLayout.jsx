@@ -24,14 +24,14 @@ const FacultyLayout = ({ children }) => {
         </motion.div>
 
         <motion.main
-          className="flex-1 overflow-y-auto p-6 bg-white"
+          className="portal-main flex-1 min-w-0"
           initial={false}
           animate={{
-            marginLeft: isOpen ? "210px" : "40px",
+            marginLeft: isOpen ? "240px" : "60px",
           }}
           transition={{ duration: 0.3, ease: "easeInOut" }}
           style={{
-            marginTop: "44px",
+            marginTop: "64px",
           }}
         >
           <div className="max-w-7xl mx-auto">

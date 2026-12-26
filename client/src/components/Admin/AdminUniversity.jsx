@@ -1,3 +1,4 @@
+import { UniversityMark } from "../Portal/Identity";
 import React, { useState } from "react";
 import { Search, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -419,12 +420,9 @@ const UniversityCard = ({ university, onViewProfile }) => {
       animate={{ opacity: 1, y: 0 }}
       className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden border border-gray-100"
     >
-      <div className="h-48 overflow-hidden bg-indigo-50">
-        <img
-          src={university.logo}
-          alt={university.name}
-          className="w-full h-full object-cover"
-        />
+      <div className="flex h-40 items-center justify-center border-b border-slate-100 px-6">
+        <UniversityMark name={university.name} fallback={university.logo} size={108}
+          full={["Shivaji University","DY Patil University"].includes(university.name)} />
       </div>
       <div className="p-6">
         <div className="flex justify-between items-start">

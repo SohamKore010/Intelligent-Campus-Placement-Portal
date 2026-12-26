@@ -1,3 +1,4 @@
+import { StudentAvatar } from "../../Portal/Identity";
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
@@ -5,7 +6,6 @@ import Cookies from "js-cookie";
 import {
   Mail,
   Phone,
-  GraduationCap,
   History,
   Key,
   Power,
@@ -162,9 +162,7 @@ const StudentCard = ({ student, universityId }) => {
         {/* Header Section - Keep existing code */}
         <div className="flex items-start justify-between">
           <div className="flex items-center space-x-3">
-            <div className="bg-indigo-100 rounded-full p-2">
-              <GraduationCap className="h-5 w-5 text-indigo-600" />
-            </div>
+            <StudentAvatar student={student} size={48} />
             <div>
               <h3 className="text-lg font-semibold text-gray-900">
                 {firstName} {lastName}

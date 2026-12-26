@@ -1,9 +1,10 @@
+import { StudentAvatar } from "../../Portal/Identity";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
-import { LineChart, XAxis, YAxis, Tooltip, Legend, Line } from "recharts";
+import { Trend } from "../../Portal/Charts";
 import Cookies from "js-cookie";
 import AddStudentModal from "./AddStudentModal";
 import AddRoleModal from "./AddRoleModal";
@@ -631,7 +632,7 @@ const CompanyProfile = () => {
                     }`}
                   >
                     <td className="px-4 py-3 text-sm text-gray-800">
-                      {student.name}
+                      <span className="student-name"><StudentAvatar student={student} size={36} />{student.name}</span>
                     </td>
                     <td className="px-4 py-3 text-sm text-gray-600">
                       {student.rollNumber}
@@ -677,40 +678,11 @@ const CompanyProfile = () => {
           </div>
         )}
       </motion.div>
-      {/* Opportunities Chart */}
-      <motion.div
-        variants={itemVariants}
-        className="bg-white rounded-lg shadow-sm border border-indigo-100 p-6"
-      >
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">
-          Opportunities Overview
-        </h2>
-        <div className="h-64">
-          <LineChart
-            width={800}
-            height={240}
-            data={opportunities}
-            margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-          >
-            <XAxis dataKey="role" />
-            <YAxis />
-            <Tooltip />
-            <Legend />
-            <Line
-              type="monotone"
-              dataKey="package"
-              stroke="#6366f1"
-              strokeWidth={2}
-            />
-            <Line
-              type="monotone"
-              dataKey="placedCount"
-              stroke="#818cf8"
-              strokeWidth={2}
-            />
-          </LineChart>
-        </div>
-      </motion.div>
+      <Trend title="Opportunities by role" bars
+        data={(opportunities || []).map(o => ({
+          label: o.role, placed: o.placedCount || 0, lpa: Number(o.package || 0) / 100000,
+        }))}
+        options={[{key:"placed", label:"Placements"}, {key:"lpa", label:"Package", unit:" LPA", color:"#00877b"}]} />
       <AddStudentModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}

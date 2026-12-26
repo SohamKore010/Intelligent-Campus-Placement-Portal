@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { initializeAuth } from "./redux/authSlice";
 import { ToastContainer, Bounce } from "react-toastify";
@@ -38,6 +38,11 @@ import StudentPredictionResults from "./components/Faculty/StudentPredictionResu
 
 const App = () => {
   const dispatch = useDispatch();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   const { isInitialized } = useSelector((state) => state.auth);
 
   useEffect(() => {

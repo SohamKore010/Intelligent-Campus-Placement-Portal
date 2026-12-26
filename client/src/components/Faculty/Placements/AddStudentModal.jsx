@@ -1,3 +1,4 @@
+import { StudentAvatar } from "../../Portal/Identity";
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
@@ -512,8 +513,8 @@ const AddStudentModal = ({ isOpen, onClose, companyId, onSaveChanges }) => {
                                 />
                               </td>
                               <td className="p-3 text-gray-900">
-                                {student.personal.firstName}{" "}
-                                {student.personal.lastName}
+                                <span className="student-name"><StudentAvatar student={student} size={36} />
+                                  {student.personal.firstName} {student.personal.lastName}</span>
                               </td>
                               <td className="p-3 text-gray-500">
                                 {student.academic.rollNumber}

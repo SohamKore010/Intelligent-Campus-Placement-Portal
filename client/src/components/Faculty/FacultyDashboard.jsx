@@ -1,21 +1,12 @@
 import React from "react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
+import { Welcome, UniversityMark } from "../Portal/Identity";
+import { PlacementTrend } from "../Portal/Charts";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import ErrorOverlay from "../Global/ErrorOverlay";
 import LoadingOverlay from "../Global/LoadingOverlay";
 import Cookies from "js-cookie";
-import { motion } from "framer-motion";
 
 const FacultyDashboard = () => {
   const navigate = useNavigate();
@@ -95,28 +86,17 @@ const FacultyDashboard = () => {
     }));
 
   return (
-    <div className="p-8 space-y-8 pt-4 bg-gray-50">
-      {/* Greeting Header */}
-      <div className="bg-indigo-600 text-white p-6 rounded-lg shadow-lg">
-        <h1 className="text-3xl font-semibold text-center">
-          {getGreeting()}, {faculty.name}
-        </h1>
-      </div>
+    <div className="portal-board">
+      <Welcome role="Faculty" title={getGreeting() + ", " + faculty.name} />
 
       {data.samples > 0 && (
         <p className="text-sm text-slate-600">Includes {data.samples.toLocaleString("en-IN")} demo students.</p>
       )}
       {/* University Profile Card */}
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
-        <div className="p-6 flex items-center justify-between">
+        <div className="p-6 flex flex-wrap gap-4 items-center justify-between">
           <div className="flex items-center space-x-4">
-            <div className="w-14 h-14 bg-indigo-600 rounded-full flex items-center justify-center">
-              <img
-                src={university.logo}
-                alt={university.name}
-                className="w-10 h-10 object-contain"
-              />
-            </div>
+            <UniversityMark name={university.name} fallback={university.logo} size={56} />
             <div>
               <h2 className="text-xl font-bold text-gray-800">
                 {university.name}
@@ -156,7 +136,7 @@ const FacultyDashboard = () => {
       </div>
 
       {/* Insights Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="board-metrics">
         {Object.entries(insights).map(([key, value]) => {
           const formattedKey = key
             .replace(/([A-Z])/g, " $1")
@@ -169,7 +149,7 @@ const FacultyDashboard = () => {
               className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow"
             >
               <h3 className="text-lg font-medium text-gray-500 capitalize">
-                {`${formattedKey} of ${academicYear || "N/A"}`}
+                {`${formattedKey} · ${academicYear || "N/A"}`}
               </h3>
               <p className="text-3xl font-bold text-indigo-600 mt-2">
                 {key.endsWith("Package") ? value.toFixed(2) : value}
@@ -180,84 +160,7 @@ const FacultyDashboard = () => {
         })}
       </div>
 
-      <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 0.5 }}
-        className="bg-white p-6 rounded-lg shadow-md"
-      >
-        <h2 className="text-2xl font-semibold text-gray-800 mb-6">
-          Placement Trends Over Years
-        </h2>
-        <div className="h-96">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={placementTrends}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="year" padding={{ left: 20, right: 20 }} />
-              <YAxis
-                yAxisId="left"
-                domain={[0, "auto"]}
-                allowDecimals={false}
-                label={{
-                  value: "Students",
-                  angle: -90,
-                  position: "insideLeft",
-                }}
-              />
-              <YAxis
-                yAxisId="right"
-                orientation="right"
-                domain={[0, 100]}
-                label={{
-                  value: "Placement Rate %",
-                  angle: 90,
-                  position: "insideRight",
-                }}
-              />
-              <Tooltip
-                formatter={(value, name) => {
-                  if (name === "rate") return [`${value}%`, "Placement Rate"];
-                  return [
-                    value,
-                    name === "placed" ? "Placed Students" : "Total Students",
-                  ];
-                }}
-              />
-              <Legend />
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="placed"
-                stroke="#4F46E5"
-                name="Placed Students"
-                strokeWidth={2}
-                dot={{ r: 4 }}
-                activeDot={{ r: 6 }}
-              />
-              <Line
-                yAxisId="left"
-                type="monotone"
-                dataKey="total"
-                stroke="#10B981"
-                name="Total Students"
-                strokeWidth={2}
-                dot={{ r: 4 }}
-                activeDot={{ r: 6 }}
-              />
-              <Line
-                yAxisId="right"
-                type="monotone"
-                dataKey="rate"
-                stroke="#F59E0B"
-                name="Placement Rate %"
-                strokeWidth={2}
-                dot={{ r: 4 }}
-                activeDot={{ r: 6 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </motion.div>
+      <PlacementTrend rows={placementTrends} />
     </div>
   );
 };

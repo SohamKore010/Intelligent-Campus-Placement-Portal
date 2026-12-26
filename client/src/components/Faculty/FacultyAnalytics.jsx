@@ -3,27 +3,11 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import Cookies from "js-cookie";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-} from "recharts";
+import { PlacementTrend, Rankings, Trend } from "../Portal/Charts";
 import { Download, Filter, RefreshCw, RotateCcw } from "lucide-react";
 import CustomSelect from "../Global/CustomSelect";
-import { createAnalyticsPdf } from "./analyticsPdf";
 
 const API_BASE_URL = `${import.meta.env.VITE_SERVER_API_URL}/faculty`;
-const COLORS = ["#10B981", "#EF4444", "#3B82F6", "#F59E0B", "#8B5CF6"];
 
 // Reusable component for summary cards
 const SummaryCard = ({ title, value, description }) => (
@@ -47,11 +31,11 @@ const PackageStatItem = ({ label, value, maxValue, color }) => (
           initial={{ width: 0 }}
           animate={{ width: `${Math.min(100, (value / maxValue) * 100)}%` }}
           transition={{ duration: 1, ease: "easeOut" }}
-          className={`bg-${color}-500 h-2.5 rounded-full`}
+          className="h-2.5 rounded-full" style={{backgroundColor:color}}
         ></motion.div>
       </div>
-      <span className={`ml-4 font-semibold text-${color}-600`}>
-        ₹{value.toLocaleString()} LPA
+      <span className="ml-4 whitespace-nowrap font-semibold" style={{color}}>
+        ₹{value.toLocaleString("en-IN",{ maximumFractionDigits: 2 })} LPA
       </span>
     </div>
   </div>
@@ -124,6 +108,7 @@ const FacultyAnalytics = () => {
 
     try {
       setIsExporting(true);
+      const { createAnalyticsPdf } = await import("./analyticsPdf");
       const pdf = createAnalyticsPdf({
         filters, totalStudents, totalPlaced, placementRate, averagePackage, samples: analytics.samples,
         placementStats: safeAnalytics.placementStats,
@@ -305,19 +290,19 @@ const FacultyAnalytics = () => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="min-h-screen bg-gray-100 p-4 md:p-8"
+      className="min-h-screen"
     >
       {/* Header */}
       <motion.div
         initial={{ y: -50, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.2 }}
-        className="mb-8 flex flex-col md:flex-row justify-between items-center"
+        transition={{ duration: 0.2 }}
+        className="mb-8 flex flex-col md:flex-row gap-4 flex-wrap justify-between items-center"
       >
         <h1 className="text-3xl font-bold text-indigo-800 mb-4 md:mb-0">
           Faculty Analytics Dashboard
         </h1>
-        <div className="flex space-x-4">
+        <div className="flex flex-wrap gap-3">
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -350,7 +335,7 @@ const FacultyAnalytics = () => {
       <motion.div
         initial={{ y: 50, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.4 }}
+        transition={{ duration: 0.2 }}
         className="bg-white rounded-lg shadow-md p-6 mb-8"
       >
         <div className="flex items-center mb-4">
@@ -411,7 +396,7 @@ const FacultyAnalytics = () => {
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.6 }}
+          transition={{ duration: 0.2 }}
           className="col-span-1 md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4"
         >
           <SummaryCard
@@ -431,238 +416,36 @@ const FacultyAnalytics = () => {
           />
         </motion.div>
 
-        {/* Placement Trends - Keep this spanning full width */}
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.8 }}
-          className="col-span-1 md:col-span-2 bg-white rounded-lg shadow-md p-6 chart-container"
-        >
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            Placement Trends Over Years
-          </h2>
-          <div className="h-96">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={placementTrends}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" padding={{ left: 20, right: 20 }} />
-                <YAxis
-                  yAxisId="left"
-                  domain={[0, "auto"]}
-                  allowDecimals={false}
-                  label={{
-                    value: "Students",
-                    angle: -90,
-                    position: "insideLeft",
-                  }}
-                />
-                <YAxis
-                  yAxisId="right"
-                  orientation="right"
-                  domain={[0, 100]}
-                  label={{
-                    value: "Placement Rate %",
-                    angle: 90,
-                    position: "insideRight",
-                  }}
-                />
-                <Tooltip
-                  formatter={(value, name) => {
-                    console.log(value)
-                    if (name === "rate") return [`${value}%`, "Placement Rate"];
-                    return [
-                      value,
-                      name === "Placed" ? "Placed Students" : "Total Students",
-                    ];
-                  }}
-                />
-                <Legend />
-                <Line
-                  yAxisId="left"
-                  type="monotone"
-                  dataKey="placed"
-                  stroke="#4F46E5"
-                  name="Placed Students"
-                  strokeWidth={2}
-                  dot={{ r: 4 }}
-                  activeDot={{ r: 6 }}
-                />
-                <Line
-                  yAxisId="left"
-                  type="monotone"
-                  dataKey="total"
-                  stroke="#10B981"
-                  name="Total Students"
-                  strokeWidth={2}
-                  dot={{ r: 4 }}
-                  activeDot={{ r: 6 }}
-                />
-                <Line
-                  yAxisId="right"
-                  type="monotone"
-                  dataKey="rate"
-                  stroke="#F59E0B"
-                  name="Placement Rate %"
-                  strokeWidth={2}
-                  dot={{ r: 4 }}
-                  activeDot={{ r: 6 }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-
-        {/* CGPA Distribution*/}
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 1 }}
-          className="bg-white rounded-lg shadow-md p-6 chart-container"
-        >
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            CGPA Distribution
-          </h2>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={cgpaData}
-                margin={{ top: 5, right: 30, left: 20, bottom: 30 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis
-                  dataKey="range"
-                  angle={-45}
-                  textAnchor="end"
-                  height={70}
-                  interval={0}
-                />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Legend />
-                <Bar
-                  dataKey="count"
-                  fill="#4F46E5"
-                  name="Number of Students"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-
-        {/* Backlog Statistics */}
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 1.2 }}
-          className="bg-white rounded-lg shadow-md p-6 chart-container"
-        >
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            Backlog Distribution
-          </h2>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={backlogData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={80}
-                  fill="#8884d8"
-                  label={({ name, percent }) =>
-                    `${name}: ${(percent * 100).toFixed(1)}%`
-                  }
-                >
-                  {backlogData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={COLORS[index % COLORS.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(value) => [value, "Students"]} />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-
-        {/* Role Distribution */}
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 1.4 }}
-          className="bg-white rounded-lg shadow-md p-6"
-        >
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            Role-wise Placement Distribution
-          </h2>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={roleData.slice(0, 8)} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" />
-                <YAxis
-                  type="category"
-                  dataKey="role"
-                  width={150}
-                  tick={{ fontSize: 12 }}
-                />
-                <Tooltip />
-                <Legend />
-                <Bar
-                  dataKey="count"
-                  name="Number of Offers"
-                  fill="#4F46E5"
-                  radius={[0, 4, 4, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
-
-        {/* Top Recruiting Companies */}
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 1.6 }}
-          className="bg-white rounded-lg shadow-md p-6"
-        >
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
-            Top Recruiting Companies
-          </h2>
-          <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={companyData} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" />
-                <YAxis type="category" dataKey="company" width={120} />
-                <Tooltip />
-                <Legend />
-                <Bar
-                  dataKey="count"
-                  fill="#4F46E5"
-                  name="Number of Offers"
-                  radius={[0, 4, 4, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </motion.div>
+      </div>
+      <div className="portal-plots mt-5">
+        <PlacementTrend rows={placementTrends} />
+        <Trend bars title="CGPA distribution" subtitle="Student count by CGPA range"
+          data={cgpaData.map(r => ({label:r.range, count:r.count}))}
+          options={[{key:"count", label:"Students", color:"#00877b"}]} />
+        <Rankings title="Offers by company" subtitle="Select a recruiter for its rank in the top ten."
+          rows={companyData.map(r => ({name:r.company, value:r.count}))} />
+        <Rankings title="Offers by role" subtitle="Select a role to compare offer counts."
+          rows={roleData.map(r => ({name:r.role, value:r.count}))} />
+        <Trend bars title="Backlog status" subtitle="Students with and without backlogs"
+          data={backlogData.map(r => ({label:r.name, count:r.value}))}
+          options={[{key:"count", label:"Students", color:"#2875d1"}]} />
+        <Trend title="Annual packages" subtitle="By graduation year, in LPA"
+          data={placementTrends.filter(r => /^\d{4}$/.test(r.year) && safeAnalytics.placementStats[r.year].packageCount > 0)
+            .map(r => ({...safeAnalytics.placementStats[r.year], label:r.year}))}
+          options={[{key:"averagePackage",label:"Average",unit:" LPA"},{key:"medianPackage",label:"Median",unit:" LPA",color:"#00877b"},
+            {key:"highestPackage",label:"Highest",unit:" LPA",color:"#2875d1"}]} />
       </div>
 
       {/* Package Statistics */}
       <motion.div
         initial={{ y: 50, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 2 }}
-        className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+        transition={{ duration: 0.2 }}
+        className="mt-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"
       >
-        {Object.entries(safeAnalytics.placementStats).map(([year, stats]) => (
+        {Object.entries(safeAnalytics.placementStats).filter(([,stats]) => stats.packageCount > 0).map(([year, stats]) => (
           <div key={year} className="bg-white rounded-lg shadow-md p-6">
-            <h2 className="text-2xl font-bold mb-4 text-indigo-700">
+            <h2 className="text-lg font-bold mb-4 text-indigo-700">
               {year} Package Statistics
             </h2>
             <div className="space-y-4">
@@ -670,19 +453,19 @@ const FacultyAnalytics = () => {
                 label="Highest Package"
                 value={stats.highestPackage || 0}
                 maxValue={maxPackage || 1}
-                color="green"
+                color="#007e71"
               />
               <PackageStatItem
                 label="Median Package"
                 value={stats.medianPackage || 0}
                 maxValue={maxPackage || 1}
-                color="blue"
+                color="#2367c1"
               />
               <PackageStatItem
                 label="Lowest Package"
                 value={stats.lowestPackage || 0}
                 maxValue={maxPackage || 1}
-                color="indigo"
+                color="#4a40d7"
               />
               <div className="mt-2 pt-2 border-t">
                 <div className="flex justify-between items-center">
@@ -705,35 +488,5 @@ const FacultyAnalytics = () => {
     </motion.div>
   );
 };
-
-// const SummaryCard = ({ title, value, description }) => (
-//   <motion.div
-//     whileHover={{ scale: 1.05 }}
-//     className="bg-white rounded-lg shadow-md p-6"
-//   >
-//     <div className="text-gray-500 mb-2">{title}</div>
-//     <div className="text-3xl font-bold text-indigo-600">{value}</div>
-//     <div className="mt-2 text-sm text-gray-500">{description}</div>
-//   </motion.div>
-// );
-
-// const PackageStatItem = ({ label, value, maxValue, color }) => (
-//   <div>
-//     <div className="text-sm text-gray-500 mb-1">{label}</div>
-//     <div className="flex justify-between items-center">
-//       <div className="w-full bg-gray-200 rounded-full h-2.5">
-//         <motion.div
-//           initial={{ width: 0 }}
-//           animate={{ width: `${Math.min(100, (value / maxValue) * 100)}%` }}
-//           transition={{ duration: 1, ease: "easeOut" }}
-//           className={`bg-${color}-500 h-2.5 rounded-full`}
-//         ></motion.div>
-//       </div>
-//       <span className={`ml-4 font-semibold text-${color}-600`}>
-//         ₹{value.toLocaleString()} LPA
-//       </span>
-//     </div>
-//   </div>
-// );
 
 export default FacultyAnalytics;

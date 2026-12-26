@@ -1,3 +1,4 @@
+import { StudentAvatar } from "../../Portal/Identity";
 import StudentPages from "../StudentPages";
 import React, { useEffect, useState, useMemo } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -6,7 +7,6 @@ import Cookies from "js-cookie";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
-  GraduationCap,
   Search,
   School,
   Users,
@@ -510,7 +510,8 @@ const StudentList = () => {
           >
             {/* Student Card Header */}
             <div className="flex items-start justify-between">
-              <div className="flex-1">
+              <StudentAvatar student={student} size={52} />
+              <div className="ml-3 min-w-0 flex-1">
                 <h3 className="text-lg font-semibold text-gray-800 break-words">
                   {student?.name || "Not Specified by the User"}
                   {student?.isSample && <span className="ml-2 text-xs font-medium text-indigo-700">Demo</span>}
@@ -519,10 +520,6 @@ const StudentList = () => {
                   {student?.rollNumber || "Not Specified by the User"}
                 </p>
               </div>
-              <GraduationCap
-                className="text-indigo-500 flex-shrink-0 ml-2"
-                size={24}
-              />
             </div>
 
             {/* Student Details */}
