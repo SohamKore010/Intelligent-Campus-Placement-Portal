@@ -10,6 +10,7 @@ const analyticsController = require("../../controller/faculty/analyticsControlle
 const notificationController = require("../../controller/faculty/notificationController");
 const { upload, validateUploads } = require("../../middleware/fileUpload");
 
+router.use("/account", verifyTokenAndRole(), require("../shared/accountRoutes"));
 router.post("/login", facultyController.login);
 router.get("/dashboard", verifyTokenAndRole(), dashboardController.dashboard);
 router.get(

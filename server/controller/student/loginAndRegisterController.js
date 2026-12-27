@@ -96,7 +96,7 @@ exports.loginStudent = async (req, res) => {
 
     const token = jwt.sign(
       {
-        id: student._id,
+        id: student._id, sessionVersion: student.sessionVersion,
         role: student.auth.role,
         email: student.personal.collegeEmail,
       },

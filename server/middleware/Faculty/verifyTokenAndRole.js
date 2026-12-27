@@ -24,7 +24,7 @@ const verifyTokenAndRole = () => {
       }
 
       const faculty = await Faculty.findById(id);
-      if (!faculty || faculty.status !== "active" || faculty.isAccountDeactivated || faculty.role !== role) {
+      if (!faculty || faculty.sessionVersion !== decoded.sessionVersion || faculty.status !== "active" || faculty.isAccountDeactivated || faculty.role !== role) {
         return res.status(401).json({
           success: false,
           message: "Faculty not found",

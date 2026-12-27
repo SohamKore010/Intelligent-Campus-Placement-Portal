@@ -48,6 +48,7 @@ const predictionFields = {
 
 const studentSchema = new mongoose.Schema(
   {
+    sessionVersion: Number,
     isSample: { type: Boolean, immutable: true },
     personal: {
       firstName: { type: String, required: true, trim: true },

@@ -24,7 +24,7 @@ const verifyTokenAndRole = () => {
       }
 
       const admin = await Admin.findById(id);
-      if (!admin) {
+      if (!admin || admin.sessionVersion !== decoded.sessionVersion || admin.role !== role) {
         return res.status(401).json({
           success: false,
           message: "Admin not found",

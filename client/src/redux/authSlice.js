@@ -4,6 +4,7 @@ import { jwtDecode } from "jwt-decode";
 
 const initialState = {
   token: null,
+  userId: null,
   role: null,
   isInitialized: false,
   isProfileComplete: false,
@@ -18,12 +19,14 @@ const authSlice = createSlice({
       if (token) {
         const decoded = jwtDecode(token);
         state.token = token;
+        state.userId = decoded.id;
         state.role = decoded.role;
       }
       state.isInitialized = true;
     },
     clearAuth(state) {
       state.token = null;
+      state.userId = null;
       state.role = null;
       state.isInitialized = true;
     },

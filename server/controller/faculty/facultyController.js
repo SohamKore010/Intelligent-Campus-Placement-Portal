@@ -50,7 +50,7 @@ exports.login = async (req, res) => {
 
     const token = jwt.sign(
       {
-        id: faculty._id,
+        id: faculty._id, sessionVersion: faculty.sessionVersion,
         email: faculty.email,
         role: faculty.role,
         university: faculty.university,

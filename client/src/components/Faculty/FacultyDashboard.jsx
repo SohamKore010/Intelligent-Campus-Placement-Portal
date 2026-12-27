@@ -101,14 +101,6 @@ const FacultyDashboard = () => {
               <h2 className="text-xl font-bold text-gray-800">
                 {university.name}
               </h2>
-              <a
-                href={university.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-indigo-600 hover:text-indigo-700 text-sm"
-              >
-                {university.website}
-              </a>
             </div>
           </div>
           <button

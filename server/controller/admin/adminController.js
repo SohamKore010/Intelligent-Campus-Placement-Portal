@@ -20,7 +20,7 @@ exports.login = async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: findAdmin._id, email: findAdmin.email, role: findAdmin.role },
+      { id: findAdmin._id, sessionVersion: findAdmin.sessionVersion, email: findAdmin.email, role: findAdmin.role },
       process.env.JWT_SECRET, { expiresIn: "1d" }
     );
 

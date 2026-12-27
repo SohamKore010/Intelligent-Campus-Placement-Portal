@@ -11,6 +11,9 @@ import FacultyLogin from "./components/Faculty/Login/Login";
 import StudentLogin from "./components/Student/Login/Login";
 
 // Import Layouts and Components
+import AccountPage from "./components/Account/AccountPage";
+import DisplayProvider from "./components/Account/DisplayProvider";
+import { accountArea } from "./components/Account/accountArea";
 import AdminLayout from "./Layouts/AdminLayout";
 import FacultyLayout from "./Layouts/FacultyLayout";
 import StudentLayout from "./Layouts/StudentLayout";
@@ -43,7 +46,7 @@ const App = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
-  const { isInitialized } = useSelector((state) => state.auth);
+  const { isInitialized, role, userId } = useSelector((state) => state.auth);
 
   useEffect(() => {
     dispatch(initializeAuth());
@@ -54,7 +57,7 @@ const App = () => {
   }
 
   return (
-    <>
+    <DisplayProvider userId={userId}>
       <Routes>
         {/* Public Routes */}
         <Route path="/login/admin" element={<AdminLogin />} />
@@ -75,6 +78,8 @@ const App = () => {
             </ProtectedRoute>
           }
         >
+          <Route path="/admin/profile" element={<AccountPage tab="profile" />} />
+          <Route path="/admin/settings" element={<AccountPage tab="settings" />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/team" element={<AdminTeam />} />
           <Route path="/admin/universities" element={<AdminUniversity />} />
@@ -89,6 +94,8 @@ const App = () => {
             </ProtectedRoute>
           }
         >
+          <Route path="/faculty/profile" element={<AccountPage tab="profile" />} />
+          <Route path="/faculty/settings" element={<AccountPage tab="settings" />} />
           <Route path="/faculty/dashboard" element={<FacultyDashboard />} />
           <Route path="/faculty/team" element={<FacultyTeam />} />
           <Route path="/faculty/students" element={<StudentList />} />
@@ -106,6 +113,8 @@ const App = () => {
             </ProtectedRoute>
           }
         >
+          <Route path="/student/profile" element={<AccountPage tab="profile" />} />
+          <Route path="/student/settings" element={<AccountPage tab="settings" />} />
           <Route path="/student/dashboard" element={<StudentDashboard />} />
           <Route
             path="/student/update-profile"
@@ -178,6 +187,9 @@ const App = () => {
           }
         </Route> */}
 
+        <Route path="/user/profile" element={<Navigate to={"/" + accountArea(role) + "/profile"} replace />} />
+        <Route path="/user/settings" element={<Navigate to={"/" + accountArea(role) + "/settings"} replace />} />
+
         {/* Default Routes */}
         <Route path="/" element={<Navigate to="/login/student" />} />
         <Route path="*" element={<Navigate to="/" />} />
@@ -195,7 +207,7 @@ const App = () => {
         theme="light"
         transition={Bounce}
       />
-    </>
+    </DisplayProvider>
   );
 };
 

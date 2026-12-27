@@ -28,7 +28,7 @@ const verifyToken = () => {
       let user;
       if (role === "Super Admin" || role === "Admin") {
         user = await Admin.findById(id);
-        if (!user) {
+        if (!user || user.role !== role || user.sessionVersion !== decoded.sessionVersion) {
           return res.status(401).json({
             success: false,
             message: "Admin not found",
@@ -41,7 +41,7 @@ const verifyToken = () => {
         };
       } else if (role === "Head") {
         user = await Faculty.findById(id);
-        if (!user || user.status !== "active" || user.isAccountDeactivated || user.role !== role) {
+        if (!user || user.sessionVersion !== decoded.sessionVersion || user.status !== "active" || user.isAccountDeactivated || user.role !== role) {
           return res.status(401).json({
             success: false,
             message: "Faculty not found",

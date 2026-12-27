@@ -10,6 +10,7 @@ const verifyTokenAndRole = require("../../middleware/Admin/verifyTokenAndRole");
 const { upload, validateUploads } = require("../../middleware/fileUpload");
 const verifyToken = require("../../middleware/Shared/verifyToken");
 
+router.use("/account", verifyTokenAndRole(), require("../shared/accountRoutes"));
 router.post("/login", adminController.login);
 router.get("/dashboard", verifyTokenAndRole(), dashboardController.dashboard);
 router.get("/team", verifyTokenAndRole(), teamController.teamData);

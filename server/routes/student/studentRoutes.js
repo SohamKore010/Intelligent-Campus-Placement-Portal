@@ -9,6 +9,7 @@ const isProfileComplete = require("../../middleware/Student/isProfileComplete");
 const predictionController = require("../../controller/student/predictionController");
 
 router.post("/register", loginAndRegisterController.createStudentAccount);
+router.use("/account", verifyTokenAndRole, require("../shared/accountRoutes"));
 router.post("/login", loginAndRegisterController.loginStudent);
 router.get(
   "/get/dashboard",

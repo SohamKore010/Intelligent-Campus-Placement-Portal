@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 
 const facultySchema = new mongoose.Schema(
   {
+    sessionVersion: Number,
     _id: { type: mongoose.Schema.Types.ObjectId, auto: true },
     name: {
       type: String,
