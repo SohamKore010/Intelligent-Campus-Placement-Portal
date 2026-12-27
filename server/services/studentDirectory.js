@@ -1,3 +1,6 @@
+const puneUniversity = "Savitribai Phule Pune University";
+const puneDomain = "sppu.com";
+
 // Only format read-only directory results. Authentication and mail use stored addresses.
 function directoryStudent(student) {
   if (!student?.isSample) return student;
@@ -7,7 +10,8 @@ function directoryStudent(student) {
   if (personal?.collegeEmail && personal.firstName && personal.lastName && academic?.collegeName) {
     const compact = text => text.replace(/[ .]/g, "").toLowerCase();
     const fullName = compact(personal.firstName + personal.lastName);
-    display.personal = { ...personal, collegeEmail: fullName + "@" + compact(academic.collegeName) + ".com" };
+    const domain = academic.collegeName === puneUniversity ? puneDomain : compact(academic.collegeName) + ".com";
+    display.personal = { ...personal, collegeEmail: fullName + "@" + domain };
   }
   return display;
 }
@@ -21,7 +25,11 @@ function compactField(input) {
 }
 const email = { $cond: ["$isSample", { $concat: [
   compactField({ $concat: ["$personal.firstName", "$personal.lastName"] }),
-  "@", compactField("$academic.collegeName"), ".com",
+  "@", { $cond: [
+    { $eq: ["$academic.collegeName", puneUniversity] },
+    puneDomain,
+    { $concat: [compactField("$academic.collegeName"), ".com"] },
+  ] },
 ] }, "$personal.collegeEmail"] };
 const roll = { $cond: ["$isSample", { $replaceOne: {
   input: "$academic.rollNumber", find: "sample-", replacement: "",

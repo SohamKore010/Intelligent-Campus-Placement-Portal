@@ -10,6 +10,8 @@ test("all imported records have distinct numeric rolls and campus aliases withou
   const cohort = sampleCohort(2027);
   let i = 0;
   for (const campus of campuses) {
+    const domain = campus.name === "Savitribai Phule Pune University"
+      ? "sppu.com" : campus.name.toLowerCase().replaceAll(" ", "") + ".com";
     for (let j = 0; j < campus.count; j++) {
       const { serial, firstName, lastName } = cohort[i++];
       const stored = {
@@ -21,7 +23,8 @@ test("all imported records have distinct numeric rolls and campus aliases withou
       assert.equal(academic.rollNumber, serial);
       assert.match(academic.rollNumber, /^\d+$/);
       assert.match(personal.collegeEmail, /^[a-z]+@[a-z]+\.com$/);
-      if (serial === "0021") assert.equal(personal.collegeEmail, "akashkhan@savitribaiphulepuneuniversity.com");
+      assert.equal(personal.collegeEmail.split("@")[1], domain);
+      if (serial === "0021") assert.equal(personal.collegeEmail, "akashkhan@sppu.com");
       assert.equal(stored.academic.rollNumber, "sample-" + serial);
       assert.equal(stored.personal.collegeEmail, "sample" + serial + "@students.invalid");
       rolls.add(academic.rollNumber);
@@ -35,7 +38,7 @@ test("all imported records have distinct numeric rolls and campus aliases withou
 test("a registered student's roll and email stay intact even if the roll has a sample prefix", () => {
   const student = {
     isSample: false,
-    academic: { rollNumber: "sample-1234", collegeName: "BATU" },
+    academic: { rollNumber: "sample-1234", collegeName: "Savitribai Phule Pune University" },
     personal: { firstName: "Test", lastName: "User", collegeEmail: "user@example.org" },
   };
   assert.equal(directoryStudent(student), student);
