@@ -15,8 +15,17 @@ exports.addFacultyData = async (req, res) => {
     const { name, role, phoneNumber, universityId, initialPassword } = req.body;
     const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
     const manual = initialPassword !== undefined && initialPassword !== "";
-    if (manual && !["Admin", "Super Admin"].includes(req.user.role)) {
-      return res.status(403).json({ message: "Only administrators can set an initial password." });
+    const isHead = req.user.role === "Head";
+    if (isHead && (role !== "Coordinator" || !req.user.university ||
+        universityId !== String(req.user.university))) {
+      return res.status(403).json({ message: "Heads can only add coordinators at their own university." });
+    }
+    if (isHead && !manual) {
+      return res.status(400).json({ message: "An initial password is required for the coordinator." });
+    }
+    if (typeof name !== "string" || !name.trim() || name.length > 120 ||
+        typeof phoneNumber !== "string" || !/^\d{10}$/.test(phoneNumber)) {
+      return res.status(400).json({ message: "Enter a name and a 10-digit phone number." });
     }
     if (manual && (typeof initialPassword !== "string" || initialPassword.trim().length < 12 ||
         Buffer.byteLength(initialPassword) > 72)) {

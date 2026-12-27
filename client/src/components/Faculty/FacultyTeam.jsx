@@ -1,18 +1,16 @@
 import { FacultyAvatar } from "../Portal/Identity";
 import React, { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useSelector } from "react-redux";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Search, Plus, Mail, Phone, Book } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import LoadingOverlay from "../Global/LoadingOverlay";
 import ErrorOverlay from "../Global/ErrorOverlay";
-import Cookies from "js-cookie";
 import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 import Modal from "../Global/Modal";
-import { getUserId } from "../../utils/auth";
 import NoItems from "../Global/noItems";
 
 const FacultyTeam = () => {
@@ -23,8 +21,7 @@ const FacultyTeam = () => {
   const [searchQuery, setSearchQuery] = useState("");
 
   const queryClient = useQueryClient();
-  const jwtToken = Cookies.get("userCookie");
-  const currentUserId = getUserId();
+  const { token: jwtToken, userId: currentUserId, role } = useSelector(state => state.auth);
 
   const filterOptions = ["All", "Head", "Coordinator"];
 
@@ -34,7 +31,7 @@ const FacultyTeam = () => {
     isError,
     error,
   } = useQuery({
-    queryKey: ["faculty", "team"],
+    queryKey: ["faculty", "team", currentUserId],
     queryFn: async () => {
       const response = await axios.get(
         import.meta.env.VITE_SERVER_API_URL + "/faculty/team",
@@ -62,54 +59,21 @@ const FacultyTeam = () => {
     setIsProfileModalOpen(true);
   };
 
-  const addFaculty = async (newFacultyData) => {
-    try {
-      const response = await axios.post(
-        import.meta.env.VITE_SERVER_API_URL + "/faculty/add/team",
-        newFacultyData,
-        {
-          headers: {
-            Authorization: `Bearer ${jwtToken}`,
-          },
-        }
-      );
-      return response.data;
-    } catch (error) {
-      throw new Error("Failed to add faculty member");
-    }
-  };
+  const university = faculty.find(member => member._id === currentUserId)?.university;
+  const canAdd = role === "Head" && university?._id;
 
-  const addFacultyMutation = useMutation({
-    mutationFn: addFaculty,
-    onMutate: async (newFaculty) => {
-      await queryClient.cancelQueries(["faculty", "team"]);
-      const previousFaculty = queryClient.getQueryData(["faculty", "team"]);
-      queryClient.setQueryData(["faculty", "team"], (old) => [
-        ...(old || []),
-        { ...newFaculty, _id: String((old || []).length + 1) },
-      ]);
-      return { previousFaculty };
-    },
-    onSuccess: (data) => {
-      toast.success(data.message);
-    },
-    onError: (error, _newFaculty, context) => {
-      queryClient.setQueryData(["faculty", "team"], context.previousFaculty);
-      toast.error(error.response?.data?.message);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries(["faculty", "team"]);
-    },
-  });
-
-  // Then update the handleAddFaculty function to use addFacultyMutation.mutate:
-  const handleAddFaculty = async (data) => {
-    try {
-      addFacultyMutation.mutate(data);
-      setIsAddModalOpen(false);
-    } catch (error) {
-      console.error(error);
-    }
+  const handleAddFaculty = async (fields) => {
+    const { data } = await axios.post(
+      import.meta.env.VITE_SERVER_API_URL + "/admin/faculty",
+      { ...fields, role: "Coordinator", universityId: university._id },
+      { headers: { Authorization: "Bearer " + jwtToken } }
+    );
+    setSearchQuery("");
+    setFilter("All");
+    setIsAddModalOpen(false);
+    toast.success(data.message);
+    queryClient.invalidateQueries({ queryKey: ["faculty"] });
+    queryClient.invalidateQueries({ queryKey: ["university", university._id] });
   };
 
   const filteredFaculty = faculty
@@ -147,13 +111,20 @@ const FacultyTeam = () => {
           <h1 className="text-3xl font-semibold text-indigo-600">
             Faculty Members
           </h1>
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition duration-300 flex items-center shadow-sm"
-          >
-            <Plus className="h-5 w-5 mr-2" />
-            Add Faculty
-          </button>
+          {canAdd ? (
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition duration-300 flex items-center shadow-sm"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              Add Faculty
+            </button>
+          ) : (
+            <p className="text-sm text-slate-600">
+              {role === "Head" ? "University unavailable. Reload your team to add faculty." :
+                "Contact your university Head or an admin to add faculty."}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col md:flex-row gap-4">
@@ -208,25 +179,24 @@ const FacultyTeam = () => {
           </AnimatePresence>
         </>
       ) : (
-        <>
-          <NoItems />
-          <AnimatePresence>
-            {isAddModalOpen && (
-              <AddFacultyModal
-                onClose={() => setIsAddModalOpen(false)}
-                onAddFaculty={handleAddFaculty}
-              />
-            )}
-          </AnimatePresence>
-        </>
+        <NoItems />
       )}
+      <AnimatePresence>
+        {canAdd && isAddModalOpen && (
+          <AddFacultyModal
+            university={university}
+            onClose={() => setIsAddModalOpen(false)}
+            onAddFaculty={handleAddFaculty}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };
 
 const FacultyCard = ({ faculty, onViewProfile, isCurrentUser }) => {
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden border border-gray-100"
@@ -265,96 +235,52 @@ const FacultyCard = ({ faculty, onViewProfile, isCurrentUser }) => {
           )}
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 };
 
-const AddFacultyModal = ({ onClose, onAddFaculty }) => {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm();
-
-  const onSubmit = async (data) => {
+const AddFacultyModal = ({ university, onClose, onAddFaculty }) => {
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm();
+  async function submit(fields) {
     try {
-      onAddFaculty(data);
+      await onAddFaculty(fields);
     } catch (error) {
-      console.error(error);
+      setError("root", {
+        message: error.response?.data?.message || "Could not add the coordinator. Check your team before retrying.",
+      });
     }
-  };
+  }
 
+  const input = "mt-1 w-full rounded-lg border border-slate-300 p-2.5 font-normal focus:ring-2 focus:ring-indigo-500";
   return (
-    <Modal onClose={onClose} title="Add New Faculty Member">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Name
-          </label>
-          <input
-            type="text"
-            {...register("name", { required: true })}
-            className={`mt-1 w-full rounded-lg border border-gray-200 p-2 focus:ring-2 focus:ring-indigo-500 ${
-              errors.name ? "border-red-500" : ""
-            }`}
-          />
-          {errors.name && (
-            <p className="mt-1 text-sm text-red-500">Name is required</p>
-          )}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Email
-          </label>
-          <input
-            type="email"
-            {...register("email", { required: true })}
-            className={`mt-1 w-full rounded-lg border border-gray-200 p-2 focus:ring-2 focus:ring-indigo-500 ${
-              errors.email ? "border-red-500" : ""
-            }`}
-          />
-          {errors.email && (
-            <p className="mt-1 text-sm text-red-500">Email is required</p>
-          )}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Position
-          </label>
-          <select
-            {...register("position", { required: true })}
-            className={`mt-1 w-full rounded-lg border border-gray-200 p-2 focus:ring-2 focus:ring-indigo-500 ${
-              errors.position ? "border-red-500" : ""
-            }`}
-          >
-            <option value="">Select a position</option>
-            <option value="Professor">Head</option>
-            <option value="Associate Professor">Coordinator</option>
-          </select>
-          {errors.position && (
-            <p className="mt-1 text-sm text-red-500">Position is required</p>
-          )}
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Department
-          </label>
-          <input
-            type="text"
-            {...register("department", { required: true })}
-            className={`mt-1 w-full rounded-lg border border-gray-200 p-2 focus:ring-2 focus:ring-indigo-500 ${
-              errors.department ? "border-red-500" : ""
-            }`}
-          />
-          {errors.department && (
-            <p className="mt-1 text-sm text-red-500">Department is required</p>
-          )}
-        </div>
-        <button
-          type="submit"
-          className="w-full px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition duration-300"
-        >
-          Add Faculty Member
+    <Modal onClose={() => !isSubmitting && onClose()} title="Add Faculty">
+      <form onSubmit={handleSubmit(submit)} className="space-y-4 text-sm font-medium text-slate-800">
+        <p className="rounded-lg bg-indigo-50 p-3 text-indigo-900">
+          Coordinator · {university.name}
+        </p>
+        <label className="block">Full name
+          <input className={input} required maxLength={120} autoComplete="off"
+            {...register("name", { validate: value => !!value.trim() || "Enter a name." })} />
+        </label>
+        <label className="block">Email
+          <input className={input} required type="email" autoComplete="off" {...register("email")} />
+        </label>
+        <label className="block">Phone number
+          <input className={input} required type="tel" pattern="[0-9]{10}" maxLength={10}
+            title="Enter a 10-digit phone number" autoComplete="off" {...register("phoneNumber")} />
+        </label>
+        <label className="block">Initial password
+          <input className={input} required type="password" minLength={12} autoComplete="new-password"
+            {...register("initialPassword", {
+              validate: value => (value.trim().length >= 12 && new TextEncoder().encode(value).length <= 72)
+                || "Use at least 12 characters and no more than 72 bytes.",
+            })} />
+        </label>
+        <p className="font-normal text-slate-600">Use at least 12 characters. Share the password privately. No invitation email will be sent.</p>
+        {Object.values(errors).map(error => <p key={error.message} role="alert" className="text-red-700">{error.message}</p>)}
+        <button type="submit" disabled={isSubmitting}
+          className="w-full px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-60">
+          {isSubmitting ? "Adding…" : "Add Coordinator"}
         </button>
       </form>
     </Modal>

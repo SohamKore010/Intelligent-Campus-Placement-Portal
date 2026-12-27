@@ -38,6 +38,21 @@ function assessmentInput(body) {
   return { ...payload, branch, skills: [...new Set(body.skills.map(s => s.trim()))] };
 }
 
+// Descriptive details belong to the student's saved assessment, outside the ML payload.
+function assessmentExperience(body, input) {
+  const { projectNames = [], internships = [] } = body;
+  if (!Array.isArray(projectNames) || projectNames.length > input.num_projects ||
+      !Array.isArray(internships) || internships.length > input.num_internships) return null;
+  const valid = text => typeof text === "string" && text.length <= 120;
+  if (!projectNames.every(valid) || internships.some(item =>
+    !valid(item?.company) || !valid(item?.role) || Boolean(item.company.trim()) !== Boolean(item.role.trim())
+  )) return null;
+  return {
+    projectNames: projectNames.map(name => name.trim()),
+    internships: internships.map(({ company, role }) => ({ company: company.trim(), role: role.trim() })),
+  };
+}
+
 function featureFilters(params) {
   const query = {};
   for (const [key, [path, max, integer]] of Object.entries(ranges)) {
@@ -82,4 +97,4 @@ function featureFilters(params) {
   return query;
 }
 
-module.exports = { assessmentInput, featureFilters, ranges };
+module.exports = { assessmentInput, assessmentExperience, featureFilters, ranges };

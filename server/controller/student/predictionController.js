@@ -1,9 +1,13 @@
 const { predict } = require("../../services/prediction");
-const { assessmentInput } = require("../../services/assessment");
+const { assessmentInput, assessmentExperience } = require("../../services/assessment");
 
 exports.predictPlacement = async (req, res) => {
   const input = assessmentInput(req.body);
   if (!input) return res.status(400).json({ message: "Check the branch, scores, counts and skills." });
+  const experience = assessmentExperience(req.body, input);
+  if (!experience) return res.status(400).json({
+    message: "Check the project and internship counts. Enter both company and role for each named internship.",
+  });
   const student = req.student;
   try {
     const prediction = await predict({
@@ -19,9 +23,9 @@ exports.predictPlacement = async (req, res) => {
       student.academic.branch = input.branch;
       student.professional.skills = input.skills;
     }
-    student.selfAssessment = prediction;
+    student.selfAssessment = { ...prediction, ...experience };
     await student.save();
-    res.json({ success: true, prediction, probability: prediction.placement_probability });
+    res.json({ success: true, prediction: student.selfAssessment, probability: prediction.placement_probability });
   } catch (error) {
     if (error.name === "VersionError") {
       return res.status(409).json({ message: "Your profile changed. Reload and try again." });

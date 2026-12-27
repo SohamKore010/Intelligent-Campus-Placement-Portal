@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { assessmentInput, featureFilters } = require("../services/assessment");
+const { assessmentInput, assessmentExperience, featureFilters } = require("../services/assessment");
 const { sampleCohort } = require("../services/sampleCohort");
 const scores = require("../data/demoAssessments.json");
 
@@ -40,4 +40,26 @@ test("each demo serial has valid features and bounded scores", () => {
     assert.equal(Object.keys(score.company_probabilities).length > 0, score.placement_probability > 0.5);
     for (const match of Object.values(score.company_probabilities)) assert(match >= 0 && match <= 1);
   }
+});
+
+test("save project names and paired internship details separately from model features", () => {
+  const counts = { ...valid, num_internships: 1 };
+  const details = {
+    projectNames: [" Campus Portal ", "Forecasting"],
+    internships: [{ company: " Example ", role: " Data analyst ", extra: true }],
+  };
+  const input = assessmentInput(counts);
+  assert.deepEqual(assessmentInput({ ...counts, ...details }), input);
+  assert.deepEqual(assessmentExperience(details, input), {
+    projectNames: ["Campus Portal", "Forecasting"],
+    internships: [{ company: "Example", role: "Data analyst" }],
+  });
+  assert.deepEqual(assessmentExperience(valid, valid), { projectNames: [], internships: [] });
+  for (const invalid of [
+    { projectNames: ["a", "b", "c"] }, { projectNames: ["a".repeat(121)] },
+    { projectNames: [null] }, { internships: [null] }, { internships: "Company" },
+    { internships: [{ company: "Example", role: " " }] },
+    { internships: [{ company: "", role: "Intern" }] },
+  ]) assert.equal(assessmentExperience(invalid, input), null);
+  assert.equal(assessmentExperience(details, valid), null);
 });

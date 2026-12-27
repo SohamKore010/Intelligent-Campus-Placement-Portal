@@ -1,8 +1,9 @@
+import { AdminAvatar } from "../Portal/Identity";
 import React, { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Search, Plus, Mail, Phone, Building } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
 import { useQuery } from "@tanstack/react-query";
 import LoadingOverlay from "../Global/LoadingOverlay";
@@ -86,7 +87,7 @@ const AdminTeam = () => {
         }
       );
       return response.data;
-    } catch (error) {
+    } catch {
       throw new Error("Failed to add employee");
     }
   };
@@ -218,17 +219,13 @@ const AdminTeam = () => {
 
 const EmployeeCard = ({ employee, onViewProfile, isCurrentUser }) => {
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden border border-gray-100"
     >
-      <div className="h-48 overflow-hidden bg-indigo-50">
-        <img
-          src={employee.image}
-          alt={employee.name}
-          className="w-full h-full object-cover"
-        />
+      <div className="faculty-portrait">
+        <AdminAvatar employee={employee} size={112} />
       </div>
       <div className="p-6">
         <div className="flex justify-between items-start">
@@ -260,7 +257,7 @@ const EmployeeCard = ({ employee, onViewProfile, isCurrentUser }) => {
           )}
         </div>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 };
 
@@ -346,11 +343,7 @@ const ProfileModal = ({ onClose, employee }) => {
     <Modal onClose={onClose} title="Employee Profile">
       <div className="space-y-6">
         <div className="flex items-center space-x-4">
-          <img
-            src={employee.image}
-            alt={employee.name}
-            className="w-20 h-20 rounded-full object-cover"
-          />
+          <AdminAvatar employee={employee} size={80} />
           <div>
             <h3 className="text-xl font-semibold text-gray-800">
               {employee.name}

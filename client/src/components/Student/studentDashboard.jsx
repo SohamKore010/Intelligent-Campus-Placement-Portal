@@ -155,10 +155,12 @@ const StudentDashboard = () => {
                   <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Projects</p>
                     <p className="text-2xl font-black text-gray-800">{student.predictions.num_projects || 0}</p>
+                    <ExperienceList items={student.predictions.projectNames?.filter(Boolean)} />
                   </div>
                   <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-2">Internships</p>
                     <p className="text-2xl font-black text-gray-800">{student.predictions.num_internships || 0}</p>
+                    <ExperienceList items={student.predictions.internships?.filter(item => item.company).map(item => item.company + " · " + item.role)} />
                   </div>
                   <div className="bg-gradient-to-br from-gray-50 to-gray-100 p-5 rounded-xl border border-gray-200 col-span-2 md:col-span-2">
                     <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mb-3">Technical Skills</p>
@@ -361,3 +363,12 @@ const StudentDashboard = () => {
 };
 
 export default StudentDashboard;
+
+function ExperienceList({ items }) {
+  if (!items?.length) return null;
+  return (
+    <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-sm text-slate-700 [overflow-wrap:anywhere]">
+      {items.map((item, index) => <li key={index}>{item}</li>)}
+    </ul>
+  );
+}

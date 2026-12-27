@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import React, { useState, useRef, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { accountArea } from "../Account/accountArea";
 import { Settings, LogOut, User } from "lucide-react";
@@ -43,7 +43,9 @@ const Header = () => {
   return (
     <header className="bg-white shadow-sm w-full fixed top-0 left-0 h-16 z-50 border-b border-indigo-100">
       <div className="container mx-auto px-4 flex items-center justify-between h-full">
-        <Brand />
+        <Link to={"/" + accountArea(role) + "/dashboard"} className="rounded-lg focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <Brand />
+        </Link>
         <div className="relative" ref={menu}>
           <button
             ref={trigger}

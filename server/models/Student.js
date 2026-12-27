@@ -192,7 +192,17 @@ const studentSchema = new mongoose.Schema(
     },
 
     predictions: predictionFields,
-    selfAssessment: { type: new mongoose.Schema(predictionFields, { _id: false }), default: undefined },
+    selfAssessment: {
+      type: new mongoose.Schema({
+        ...predictionFields,
+        projectNames: [{ type: String, maxlength: 120 }],
+        internships: [new mongoose.Schema({
+          company: { type: String, maxlength: 120 },
+          role: { type: String, maxlength: 120 },
+        }, { _id: false })],
+      }, { _id: false }),
+      default: undefined,
+    },
 
   },
   {

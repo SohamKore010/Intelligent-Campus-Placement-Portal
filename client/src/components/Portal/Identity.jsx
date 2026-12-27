@@ -78,6 +78,19 @@ export function FacultyAvatar({ faculty, size = 52 }) {
   );
 }
 
+export function AdminAvatar({ employee, size = 52 }) {
+  return (
+    <Portrait
+      person={employee}
+      photo={employee.image}
+      folder="faculty-avatars"
+      count={12}
+      offset={employee.role === "Super Admin" ? 0 : 12}
+      size={size}
+    />
+  );
+}
+
 export function Brand() {
   return (
     <div className="portal-brand">
