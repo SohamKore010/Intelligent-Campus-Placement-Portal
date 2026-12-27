@@ -1,3 +1,4 @@
+import { CompanyMark } from "../../Portal/CompanyMark";
 import { StudentAvatar } from "../../Portal/Identity";
 import { useState, useMemo } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -419,7 +420,7 @@ const CompanyProfile = () => {
       </AnimatePresence>
       {/* Company Overview */}
 
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap gap-4 justify-between items-center mb-6">
         <div className="flex items-center gap-4">
           <BackButton onClick={handleBack} />
         </div>
@@ -429,15 +430,9 @@ const CompanyProfile = () => {
         variants={itemVariants}
         className="bg-white p-6 rounded-lg shadow-sm border border-indigo-100"
       >
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-wrap gap-4 justify-between items-center mb-6">
           <div className="flex items-center space-x-4">
-            {company?.logo && (
-              <img
-                src={company.logo}
-                alt={company.name}
-                className="w-16 h-16 object-contain"
-              />
-            )}
+            <CompanyMark name={company?.name} logo={company?.logo} size={62} />
             <div>
               <h1 className="text-2xl font-bold text-gray-800">
                 {company?.name}

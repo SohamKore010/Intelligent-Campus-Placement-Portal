@@ -422,7 +422,7 @@ const FacultyAnalytics = () => {
         <Trend bars title="CGPA distribution" subtitle="Student count by CGPA range"
           data={cgpaData.map(r => ({label:r.range, count:r.count}))}
           options={[{key:"count", label:"Students", color:"#00877b"}]} />
-        <Rankings title="Offers by company" subtitle="Select a recruiter for its rank in the top ten."
+        <Rankings companies title="Offers by company" subtitle="Select a recruiter for its rank in the top ten."
           rows={companyData.map(r => ({name:r.company, value:r.count}))} />
         <Rankings title="Offers by role" subtitle="Select a role to compare offer counts."
           rows={roleData.map(r => ({name:r.role, value:r.count}))} />

@@ -1,3 +1,4 @@
+import { FacultyAvatar } from "../Portal/Identity";
 import React, { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
@@ -112,16 +113,16 @@ const FacultyTeam = () => {
   };
 
   const filteredFaculty = faculty
-    .filter((member) => filter === "All" || member?.position === filter)
+    .filter((member) => filter === "All" || member?.role === filter)
     .filter(
       (member) =>
         (member?.name?.toLowerCase() || "").includes(
           searchQuery.toLowerCase()
         ) ||
-        (member?.position?.toLowerCase() || "").includes(
+        (member?.role?.toLowerCase() || "").includes(
           searchQuery.toLowerCase()
         ) ||
-        (member?.department?.toLowerCase() || "").includes(
+        (member?.university?.name?.toLowerCase() || "").includes(
           searchQuery.toLowerCase()
         )
     )
@@ -140,9 +141,9 @@ const FacultyTeam = () => {
   }
 
   return (
-    <div className="p-8 space-y-8 pt-4 bg-gray-50 min-h-screen">
+    <div className="space-y-6">
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
+        <div className="flex flex-wrap gap-3 justify-between items-center">
           <h1 className="text-3xl font-semibold text-indigo-600">
             Faculty Members
           </h1>
@@ -159,7 +160,7 @@ const FacultyTeam = () => {
           <div className="relative flex-grow">
             <input
               type="search"
-              placeholder="Search by name, position, or department..."
+              placeholder="Search by name, role, or university..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
@@ -167,7 +168,7 @@ const FacultyTeam = () => {
             <Search className="h-5 w-5 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
           </div>
 
-          <div className="relative w-64">
+          <div className="relative w-full md:w-64">
             <select
               className="w-full appearance-none bg-white border border-gray-200 rounded-lg py-2 px-4 pr-8 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               value={filter}
@@ -230,12 +231,8 @@ const FacultyCard = ({ faculty, onViewProfile, isCurrentUser }) => {
       animate={{ opacity: 1, y: 0 }}
       className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden border border-gray-100"
     >
-      <div className="h-48 overflow-hidden bg-indigo-50">
-        <img
-          src={faculty.image}
-          alt={faculty.name}
-          className="w-full h-full object-cover"
-        />
+      <div className="faculty-portrait">
+        <FacultyAvatar faculty={faculty} size={108} />
       </div>
       <div className="p-6">
         <div className="flex justify-between items-start">
@@ -243,8 +240,8 @@ const FacultyCard = ({ faculty, onViewProfile, isCurrentUser }) => {
             <h2 className="text-xl font-semibold text-gray-800">
               {faculty.name}
             </h2>
-            <p className="text-indigo-600 font-medium">{faculty.position}</p>
-            <p className="text-gray-600 text-sm">{faculty.department}</p>
+            <p className="text-indigo-600 font-medium">{faculty.role}</p>
+            <p className="text-gray-600 text-sm">{faculty.university?.name}</p>
           </div>
         </div>
 
@@ -369,17 +366,13 @@ const ProfileModal = ({ onClose, faculty }) => {
     <Modal onClose={onClose} title="Faculty Profile">
       <div className="space-y-6">
         <div className="flex items-center space-x-4">
-          <img
-            src={faculty.image}
-            alt={faculty.name}
-            className="w-20 h-20 rounded-full object-cover"
-          />
+          <FacultyAvatar faculty={faculty} size={80} />
           <div>
             <h3 className="text-xl font-semibold text-gray-800">
               {faculty.name}
             </h3>
-            <p className="text-indigo-600">{faculty.position}</p>
-            <p className="text-gray-600">{faculty.department}</p>
+            <p className="text-indigo-600">{faculty.role}</p>
+            <p className="text-gray-600">{faculty.university?.name}</p>
           </div>
         </div>
 
@@ -390,12 +383,12 @@ const ProfileModal = ({ onClose, faculty }) => {
           </div>
           <div className="flex items-center space-x-3 text-gray-600">
             <Phone className="h-5 w-5" />
-            <span>{faculty.phone}</span>
+            <span>{faculty.phoneNumber}</span>
           </div>
-          <div className="flex items-center space-x-3 text-gray-600">
+          {faculty.specialization && <div className="flex items-center space-x-3 text-gray-600">
             <Book className="h-5 w-5" />
             <span>{faculty.specialization}</span>
-          </div>
+          </div>}
         </div>
 
         <div className="flex space-x-3">

@@ -1,3 +1,4 @@
+import { CompanyMark } from "../../Portal/CompanyMark";
 import { StudentAvatar } from "../../Portal/Identity";
 import React, { useState } from "react";
 import { useParams } from "react-router-dom";
@@ -413,16 +414,16 @@ const StudentProfile = () => {
               {student.academic.degreeProgram} • {student.academic.branch} • {student.academic.section}
             </p>
             <div className="flex justify-center md:justify-start space-x-4">
-              {student.social.resume && (
-                <a href={student.social.resume} target="_blank" rel="noopener noreferrer">
+              {student.social?.resume && (
+                <a href={student.social?.resume} target="_blank" rel="noopener noreferrer">
                   View résumé
                 </a>
               )}
-              {student.social.linkedin && (
+              {student.social?.linkedin && (
                 <motion.a
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
-                  href={student.social.linkedin}
+                  href={student.social?.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-indigo-500 hover:text-indigo-600 transition-colors duration-300"
@@ -430,11 +431,11 @@ const StudentProfile = () => {
                   <Linkedin className="w-8 h-8" />
                 </motion.a>
               )}
-              {student.social.github && (
+              {student.social?.github && (
                 <motion.a
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
-                  href={student.social.github}
+                  href={student.social?.github}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-indigo-500 hover:text-indigo-600 transition-colors duration-300"
@@ -520,22 +521,22 @@ const StudentProfile = () => {
                 <div className="space-y-2">
                   <InfoField
                     label="Street"
-                    value={student.personal.address.permanent?.street}
+                    value={student.personal.address?.permanent?.street}
                     icon={MapPin}
                   />
                   <InfoField
                     label="City"
-                    value={student.personal.address.permanent?.city}
+                    value={student.personal.address?.permanent?.city}
                     icon={Building}
                   />
                   <InfoField
                     label="State"
-                    value={student.personal.address.permanent?.state}
+                    value={student.personal.address?.permanent?.state}
                     icon={MapPinned}
                   />
                   <InfoField
                     label="Pincode"
-                    value={student.personal.address.permanent?.pincode}
+                    value={student.personal.address?.permanent?.pincode}
                     icon={MapPin}
                   />
                 </div>
@@ -547,22 +548,22 @@ const StudentProfile = () => {
                 <div className="space-y-2">
                   <InfoField
                     label="Street"
-                    value={student.personal.address.current?.street}
+                    value={student.personal.address?.current?.street}
                     icon={MapPin}
                   />
                   <InfoField
                     label="City"
-                    value={student.personal.address.current?.city}
+                    value={student.personal.address?.current?.city}
                     icon={Building}
                   />
                   <InfoField
                     label="State"
-                    value={student.personal.address.current?.state}
+                    value={student.personal.address?.current?.state}
                     icon={MapPinned}
                   />
                   <InfoField
                     label="Pincode"
-                    value={student.personal.address.current?.pincode}
+                    value={student.personal.address?.current?.pincode}
                     icon={MapPin}
                   />
                 </div>
@@ -673,7 +674,7 @@ const StudentProfile = () => {
 
         <Section title="Professional Experience" icon={Briefcase}>
           <div className="space-y-6">
-            {student.professional.experience.map((exp, index) => (
+            {student.professional?.experience?.map((exp, index) => (
               <motion.div
                 key={index}
                 initial={{ opacity: 0, y: 20 }}
@@ -682,7 +683,7 @@ const StudentProfile = () => {
                 className="bg-white p-6 rounded-lg shadow-md border border-indigo-100"
               >
                 <h3 className="font-semibold text-xl text-indigo-600 mb-2">
-                  {exp.company}
+                  <span className="company-label"><CompanyMark name={exp.company} />{exp.company}</span>
                 </h3>
                 <p className="text-gray-700 text-lg">{exp.role}</p>
                 <p className="text-gray-500">{exp.duration}</p>
@@ -693,7 +694,7 @@ const StudentProfile = () => {
                 Skills
               </h3>
               <div className="flex flex-wrap gap-2">
-                {student.professional.skills.map((skill, index) => (
+                {student.professional?.skills?.map((skill, index) => (
                   <motion.span
                     key={index}
                     initial={{ opacity: 0, scale: 0.8 }}
@@ -709,68 +710,70 @@ const StudentProfile = () => {
           </div>
         </Section>
 
-        <Section title="Documents" icon={FileContract}>
-          <div className="space-y-6">
-            {student.documents.aadhar && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-white p-6 rounded-lg shadow-md border border-indigo-100"
-              >
-                <h3 className="font-semibold text-xl text-indigo-600 mb-4">
-                  Aadhar Card
-                </h3>
-                <InfoField
-                  label="Number"
-                  value={student.documents.aadhar.number}
-                  icon={Hash}
-                />
-                {student.documents.aadhar.document?.fileUrl && (
-                  <motion.a
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    href={student.documents.aadhar.document.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center mt-4 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition-colors duration-300"
-                  >
-                    <Download className="mr-2" />
-                    View Document
-                  </motion.a>
-                )}
-              </motion.div>
-            )}
-            {student.documents.pan && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-white p-6 rounded-lg shadow-md border border-indigo-100"
-              >
-                <h3 className="font-semibold text-xl text-indigo-600 mb-4">
-                  PAN Card
-                </h3>
-                <InfoField
-                  label="Number"
-                  value={student.documents.pan.number}
-                  icon={Hash}
-                />
-                {student.documents.pan.document?.fileUrl && (
-                  <motion.a
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    href={student.documents.pan.document.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center mt-4 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition-colors duration-300"
-                  >
-                    <Download className="mr-2" />
-                    View Document
-                  </motion.a>
-                )}
-              </motion.div>
-            )}
-          </div>
-        </Section>
+        {(student.documents?.aadhar || student.documents?.pan) && (
+          <Section title="Documents" icon={FileContract}>
+            <div className="space-y-6">
+              {student.documents.aadhar && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-white p-6 rounded-lg shadow-md border border-indigo-100"
+                >
+                  <h3 className="font-semibold text-xl text-indigo-600 mb-4">
+                    Aadhar Card
+                  </h3>
+                  <InfoField
+                    label="Number"
+                    value={student.documents.aadhar.number}
+                    icon={Hash}
+                  />
+                  {student.documents.aadhar.document?.fileUrl && (
+                    <motion.a
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      href={student.documents.aadhar.document.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center mt-4 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition-colors duration-300"
+                    >
+                      <Download className="mr-2" />
+                      View Document
+                    </motion.a>
+                  )}
+                </motion.div>
+              )}
+              {student.documents.pan && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-white p-6 rounded-lg shadow-md border border-indigo-100"
+                >
+                  <h3 className="font-semibold text-xl text-indigo-600 mb-4">
+                    PAN Card
+                  </h3>
+                  <InfoField
+                    label="Number"
+                    value={student.documents.pan.number}
+                    icon={Hash}
+                  />
+                  {student.documents.pan.document?.fileUrl && (
+                    <motion.a
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      href={student.documents.pan.document.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center mt-4 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition-colors duration-300"
+                    >
+                      <Download className="mr-2" />
+                      View Document
+                    </motion.a>
+                  )}
+                </motion.div>
+              )}
+            </div>
+          </Section>
+        )}
 
         <Section title="Placement Details" icon={Suitcase}>
           <div className="space-y-6">
@@ -803,7 +806,7 @@ const StudentProfile = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <InfoField
                         label="Company"
-                        value={offer.company}
+                        value={<span className="company-label"><CompanyMark name={offer.company} />{offer.company}</span>}
                         icon={Building}
                       />
                       <InfoField
@@ -830,93 +833,97 @@ const StudentProfile = () => {
           </div>
         </Section>
 
-        <Section title="Family Information" icon={Users}>
-          <div className="space-y-6">
-            <div>
-              <h3 className="font-semibold text-lg mb-4 text-indigo-600">
-                Father's Details
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InfoField
-                  label="Name"
-                  value={student.family.father?.name}
-                  icon={User}
-                />
-                <InfoField
-                  label="Occupation"
-                  value={student.family.father?.occupation}
-                  icon={Briefcase}
-                />
-                <InfoField
-                  label="Contact"
-                  value={student.family.father?.contact}
-                  icon={Phone}
-                />
-              </div>
-            </div>
-            <div>
-              <h3 className="font-semibold text-lg mb-4 text-indigo-600">
-                Mother's Details
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InfoField
-                  label="Name"
-                  value={student.family.mother?.name}
-                  icon={User}
-                />
-                <InfoField
-                  label="Occupation"
-                  value={student.family.mother?.occupation}
-                  icon={Briefcase}
-                />
-                <InfoField
-                  label="Contact"
-                  value={student.family.mother?.contact}
-                  icon={Phone}
-                />
-              </div>
-            </div>
-            <InfoField
-              label="Annual Income"
-              value={`₹${
-                student.family.annualIncome?.toLocaleString() || "Not provided"
-              }`}
-              icon={DollarSign}
-            />
-          </div>
-        </Section>
-
-        <Section title="Certifications" icon={Award}>
-          <div className="space-y-6">
-            {student.professional.certifications.map((cert, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                className="bg-white p-6 rounded-lg shadow-md border border-indigo-100"
-              >
-                <h3 className="font-semibold text-xl text-indigo-600 mb-2">
-                  {cert.name}
+        {student.family && (
+          <Section title="Family Information" icon={Users}>
+            <div className="space-y-6">
+              <div>
+                <h3 className="font-semibold text-lg mb-4 text-indigo-600">
+                  Father's Details
                 </h3>
-                <p className="text-gray-700">{cert.authority}</p>
-                {cert.link && (
-                  <motion.a
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    href={cert.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center mt-4 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition-colors duration-300"
-                  >
-                    <ExternalLink className="mr-2" />
-                    View Certificate
-                  </motion.a>
-                )}
-              </motion.div>
-            ))}
-          </div>
-        </Section>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <InfoField
+                    label="Name"
+                    value={student.family.father?.name}
+                    icon={User}
+                  />
+                  <InfoField
+                    label="Occupation"
+                    value={student.family.father?.occupation}
+                    icon={Briefcase}
+                  />
+                  <InfoField
+                    label="Contact"
+                    value={student.family.father?.contact}
+                    icon={Phone}
+                  />
+                </div>
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg mb-4 text-indigo-600">
+                  Mother's Details
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <InfoField
+                    label="Name"
+                    value={student.family.mother?.name}
+                    icon={User}
+                  />
+                  <InfoField
+                    label="Occupation"
+                    value={student.family.mother?.occupation}
+                    icon={Briefcase}
+                  />
+                  <InfoField
+                    label="Contact"
+                    value={student.family.mother?.contact}
+                    icon={Phone}
+                  />
+                </div>
+              </div>
+              <InfoField
+                label="Annual Income"
+                value={`₹${
+                  student.family.annualIncome?.toLocaleString() || "Not provided"
+                }`}
+                icon={DollarSign}
+              />
+            </div>
+          </Section>
+        )}
+
+        {student.professional?.certifications?.length > 0 && (
+          <Section title="Certifications" icon={Award}>
+            <div className="space-y-6">
+              {student.professional.certifications.map((cert, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                  className="bg-white p-6 rounded-lg shadow-md border border-indigo-100"
+                >
+                  <h3 className="font-semibold text-xl text-indigo-600 mb-2">
+                    {cert.name}
+                  </h3>
+                  <p className="text-gray-700">{cert.authority}</p>
+                  {cert.link && (
+                    <motion.a
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      href={cert.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center mt-4 px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition-colors duration-300"
+                    >
+                      <ExternalLink className="mr-2" />
+                      View Certificate
+                    </motion.a>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+          </Section>
+        )}
 
         <Section title="Account Information" icon={UserCircle}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

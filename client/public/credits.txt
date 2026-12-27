@@ -24,3 +24,22 @@ https://images.unsplash.com/photo-1498243691581-b145c3f54a5a
 https://images.unsplash.com/photo-1627556704302-624286467c65
 
 Type | DM Sans and Plus Jakarta Sans, SIL Open Font License (see /fonts/)
+
+Company logos | Prediction results
+These marks identify companies in the model. A match score is not an endorsement or an offer from the company. Marks belong to their respective owners.
+accenture | https://upload.wikimedia.org/wikipedia/commons/c/cd/Accenture.svg
+adobe | https://upload.wikimedia.org/wikipedia/commons/9/90/Adobe_Corporate_wordmark.svg
+amazon | https://upload.wikimedia.org/wikipedia/commons/0/06/Amazon_2024.svg
+deloitte | https://upload.wikimedia.org/wikipedia/commons/e/ed/Logo_of_Deloitte.svg
+google | https://upload.wikimedia.org/wikipedia/commons/e/ee/Google_2026_logo.svg
+hcl | https://upload.wikimedia.org/wikipedia/commons/e/e5/HCLTech-new-logo.svg
+ibm | https://upload.wikimedia.org/wikipedia/commons/5/51/IBM_logo.svg
+infosys | https://upload.wikimedia.org/wikipedia/commons/9/95/Infosys_logo.svg
+meta | https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg
+microsoft | https://upload.wikimedia.org/wikipedia/commons/9/96/Microsoft_logo_%282012%29.svg
+tcs | https://upload.wikimedia.org/wikipedia/en/b/b1/Tata_Consultancy_Services.svg
+techmahindra | https://upload.wikimedia.org/wikipedia/commons/3/32/TM_Logo_Color_Pos_RGB.svg
+wipro | https://upload.wikimedia.org/wikipedia/commons/8/89/Wipro_new_logo.svg
+
+The twelve demo recruiters use original portal illustrations.
+Faculty illustrations use the same Avataaars attribution as student avatars.

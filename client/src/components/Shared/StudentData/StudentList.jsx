@@ -1,3 +1,4 @@
+import { CompanyMark } from "../../Portal/CompanyMark";
 import { StudentAvatar } from "../../Portal/Identity";
 import StudentPages from "../StudentPages";
 import React, { useEffect, useState, useMemo } from "react";
@@ -19,48 +20,6 @@ import { getUserRole } from "../../../utils/auth.js";
 import LoadingOverlay from "../../Global/LoadingOverlay.jsx";
 import CustomSelect from "../../Global/CustomSelect.jsx";
 import { useForm, Controller } from "react-hook-form";
-
-const PlacementBubbles = ({ offers = [] }) => {
-  // Generate consistent colors based on company names
-  const getCompanyColor = (company = "") => {
-    const colors = [
-      "bg-blue-500",
-      "bg-purple-500",
-      "bg-green-500",
-      "bg-yellow-500",
-      "bg-pink-500",
-      "bg-indigo-500",
-      "bg-red-500",
-      "bg-teal-500",
-    ];
-    const index =
-      company.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0) %
-      colors.length;
-    return colors[index];
-  };
-
-  return (
-    <div className="flex flex-wrap gap-2 mt-2">
-      {offers.map((offer, index) => {
-        const company = offer?.company || "Unknown Company";
-        const role = offer?.role || "Unknown Role";
-        const ctc = formatPackage(offer?.ctc);
-
-        return (
-          <div
-            key={offer?._id || index}
-            className={`${getCompanyColor(
-              company
-            )} text-white text-sm px-3 py-1 rounded-full`}
-            title={`${role} - ${ctc}`}
-          >
-            {company}
-          </div>
-        );
-      })}
-    </div>
-  );
-};
 
 function formatPackage(ctc) {
   return Number.isFinite(ctc) ? (ctc / 100000).toFixed(2) + " LPA" : "N/A";
@@ -554,44 +513,22 @@ const StudentList = () => {
                 {student?.graduationYear || "N/A"}
               </p>
 
-              {/* Placement Status - Only for placement roles */}
-
-              {isPlacementRole && (
-                <div className="mt-4">
-                  <h4 className="font-medium mb-2">Placement Offers</h4>
-                  <div className="space-y-2">
-                    {isPlacementRole && (
-                      <div className="mt-4">
-                        {/* Display company bubbles */}
-                        {student.placement?.isPlaced &&
-                          student.placement?.offers && (
-                            <PlacementBubbles
-                              offers={student.placement.offers}
-                            />
-                          )}
-
-                        {/* Safe access to offers array */}
-                        {student.placement?.offers?.map((offer) => (
-                          <div
-                            key={offer._id}
-                            className="flex justify-between items-center p-2 bg-gray-50 rounded"
-                          >
-                            <div>
-                              <p className="font-medium">
-                                {offer?.company || "Not Specified by the user"}
-                              </p>
-                              <p className="text-sm text-gray-600">
-                                {offer.role}
-                              </p>
-                              <p className="text-sm text-gray-600">
-                                {formatPackage(offer.ctc)}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
+              {isPlacementRole && student.placement?.offers?.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  <h4 className="font-medium">Placement Offers</h4>
+                  {student.placement.offers.map((offer, index) => (
+                    <div
+                      key={offer._id || index}
+                      className="flex gap-3 items-center p-3 bg-slate-50 rounded-xl"
+                    >
+                      <CompanyMark name={offer.company} size={40} />
+                      <div>
+                        <p className="font-medium">{offer.company || "Company unspecified"}</p>
+                        <p className="text-sm text-gray-600">{offer.role}</p>
+                        <p className="text-sm text-gray-600">{formatPackage(offer.ctc)}</p>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  ))}
                 </div>
               )}
 

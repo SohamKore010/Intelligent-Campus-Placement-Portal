@@ -1,3 +1,4 @@
+import { useState } from "react";
 const marks = {
   "Savitribai Phule Pune University": "pune.jpg",
   BATU: "batu.png",
@@ -21,14 +22,17 @@ export function UniversityMark({ name, fallback, size = 44, full = false, decora
   );
 }
 
-// Stable distribution across the 50 local illustrations. No student identifiers leave the browser.
-export function StudentAvatar({ student, size = 44 }) {
-  const photo = student.personal?.photograph;
-  const key = student._id || student.id || student.rollNumber || student.name || "";
+// Keep each person's illustration stable across lists, dashboards and searches.
+function Portrait({ person, photo, folder, count, size, offset = 0 }) {
+  const [failed, setFailed] = useState("");
+  const key = person._id || person.id || person.rollNumber || person.name || "";
   let hash = 2166136261;
   for (const ch of String(key)) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
-  const index = (hash >>> 0) % 50;
-  const hue = (index * 137) % 360;
+  // Mix high bits for staff IDs while keeping existing student assignments intact.
+  const seed = folder === "avatars" ? hash : hash ^ (hash >>> 16);
+  const index = offset + ((seed >>> 0) % count);
+  const usePhoto = photo && failed !== photo;
+  const hue = folder === "avatars" ? (index * 137) % 360 : (hash >>> 8) % 360;
   return (
     <span
       className="student-avatar"
@@ -39,12 +43,38 @@ export function StudentAvatar({ student, size = 44 }) {
       }}
     >
       <img
-        src={photo || "/avatars/" + index + ".svg"}
+        src={usePhoto ? photo : "/" + folder + "/" + index + ".svg"}
+        onError={usePhoto ? () => setFailed(photo) : undefined}
         alt=""
         loading="lazy"
-        style={{ objectFit: photo ? "cover" : "contain" }}
+        style={{ objectFit: usePhoto ? "cover" : "contain" }}
       />
     </span>
+  );
+}
+
+export function StudentAvatar({ student, size = 44 }) {
+  return (
+    <Portrait
+      person={student}
+      photo={student.personal?.photograph}
+      folder="avatars"
+      count={50}
+      size={size}
+    />
+  );
+}
+
+export function FacultyAvatar({ faculty, size = 52 }) {
+  return (
+    <Portrait
+      person={faculty}
+      photo={faculty.image}
+      folder="faculty-avatars"
+      count={12}
+      offset={faculty.role?.toLowerCase() === "coordinator" ? 12 : 0}
+      size={size}
+    />
   );
 }
 
@@ -59,9 +89,10 @@ export function Brand() {
   );
 }
 
-export function Welcome({ role, title, student, subtitle }) {
+export function Welcome({ role, title, student, faculty, subtitle }) {
   return (
     <section className="portal-welcome" data-role={role}>
+      {faculty && <FacultyAvatar faculty={faculty} size={74} />}
       {student && <StudentAvatar student={student} size={74} />}
       <div>
         <div className="portal-eyebrow">{role} dashboard</div>

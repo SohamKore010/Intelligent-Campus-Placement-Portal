@@ -6,12 +6,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Settings, LogOut, User } from "lucide-react";
 import Cookies from "js-cookie";
 import { clearAuth } from "../../redux/authSlice";
-import { Brand, StudentAvatar } from "../Portal/Identity";
+import { Brand, StudentAvatar, FacultyAvatar } from "../Portal/Identity";
 import { getUserRole, getUserId } from "../../utils/auth";
 
 const Header = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
+  const role = getUserRole();
   const toggleProfile = () => setIsProfileOpen(open => !open);
 
   return (
@@ -21,8 +22,10 @@ const Header = () => {
         <div className="relative">
           <button type="button" aria-label="Account menu" aria-expanded={isProfileOpen} onClick={toggleProfile}
             className="rounded-full bg-indigo-50 text-indigo-700 hover:ring-2 hover:ring-indigo-300">
-            {getUserRole() === "student"
+            {role === "student"
               ? <StudentAvatar student={{id:getUserId()}} size={40} />
+              : ["head", "coordinator"].includes(role)
+              ? <FacultyAvatar faculty={{id: getUserId(), role}} size={40} />
               : <User size={40} className="p-2" />}
           </button>
           <AnimatePresence>

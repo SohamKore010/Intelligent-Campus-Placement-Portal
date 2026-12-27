@@ -1,3 +1,4 @@
+import { CompanyMark } from "./CompanyMark";
 import { useId, useState } from "react";
 import {
   Area,
@@ -183,7 +184,7 @@ export function PlacementTrend({ rows }) {
   );
 }
 
-export function Rankings({ title, rows, unit = "", subtitle, limit = 5 }) {
+export function Rankings({ title, rows, unit = "", subtitle, limit = 5, companies = false }) {
   const [all, setAll] = useState(false);
   const [selected, setSelected] = useState("");
   const highest = unit === "%" ? 100 : Math.max(...rows.map((r) => r.value), 1);
@@ -211,7 +212,10 @@ export function Rankings({ title, rows, unit = "", subtitle, limit = 5 }) {
           onClick={() => setSelected(name === selected ? "" : name)}
         >
           <span className="rank-label">
-            <span>{name}</span>
+            <span className="company-label">
+              {companies && <CompanyMark name={name} size={30} />}
+              {name}
+            </span>
             <strong>{fmt(value, unit)}</strong>
           </span>
           <span className="rank-track">
@@ -239,6 +243,7 @@ export function Rankings({ title, rows, unit = "", subtitle, limit = 5 }) {
 export function MatchChart({ data }) {
   return (
     <Rankings
+      companies
       title="Company match scores"
       unit="%"
       subtitle="Select a company to compare its score with the strongest match."

@@ -87,7 +87,7 @@ const FacultyDashboard = () => {
 
   return (
     <div className="portal-board">
-      <Welcome role="Faculty" title={getGreeting() + ", " + faculty.name} />
+      <Welcome role="Faculty" faculty={faculty} title={getGreeting() + ", " + faculty.name} />
 
       {data.samples > 0 && (
         <p className="text-sm text-slate-600">Includes {data.samples.toLocaleString("en-IN")} demo students.</p>

@@ -1,3 +1,4 @@
+import { CompanyMark } from "../../Portal/CompanyMark";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { motion, AnimatePresence } from "framer-motion";
@@ -96,8 +97,8 @@ const FacultyCompanies = () => {
   const logoPreview = watch("companyLogo");
 
   return (
-    <div className="p-6 bg-gray-100 min-h-screen">
-      <div className="flex justify-between items-center mb-6">
+    <div className="space-y-6">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-indigo-700">Companies</h1>
         <button
           onClick={() => setIsOpen(true)}
@@ -122,14 +123,10 @@ const FacultyCompanies = () => {
           {companies.map((company) => (
             <div
               key={company._id}
-              className="bg-white p-6 rounded-xl shadow-lg transition duration-300 ease-in-out transform hover:-translate-y-1 hover:shadow-xl"
+              className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm transition hover:shadow-md flex flex-col"
             >
-              <div className="aspect-w-16 aspect-h-9 mb-4">
-                <img
-                  src={company.company.logo || "/placeholder.svg"}
-                  alt={company.company.name}
-                  className="w-full h-48 object-contain rounded-lg"
-                />
+              <div className="recruiter-tile">
+                <CompanyMark name={company.company.name} logo={company.company.logo} size={76} />
               </div>
               <h3 className="text-xl font-semibold text-indigo-700 mb-2">
                 {company.company.name}
@@ -144,7 +141,7 @@ const FacultyCompanies = () => {
               </ul>
               <button
                 onClick={() => navigate(`/company/${company._id}`)}
-                className="bg-indigo-500 text-white px-4 py-2 rounded-lg shadow-md hover:bg-indigo-600 transition duration-300 ease-in-out w-full"
+                className="mt-auto bg-indigo-600 text-white px-4 py-2 rounded-lg shadow-sm hover:bg-indigo-600 transition duration-300 ease-in-out w-full"
               >
                 View More
               </button>
@@ -269,7 +266,7 @@ const FacultyCompanies = () => {
                   </button>
                   <button
                     type="submit"
-                    className="bg-indigo-500 text-white px-4 py-2 rounded-lg shadow-md hover:bg-indigo-600 transition duration-300 ease-in-out flex items-center"
+                    className="mt-auto bg-indigo-600 text-white px-4 py-2 rounded-lg shadow-sm hover:bg-indigo-600 transition duration-300 ease-in-out flex items-center"
                     disabled={mutation.isPending}
                   >
                     {mutation.isPending ? (

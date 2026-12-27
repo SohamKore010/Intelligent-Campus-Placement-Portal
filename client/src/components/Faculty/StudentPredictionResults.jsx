@@ -1,3 +1,4 @@
+import { CompanyMark } from "../Portal/CompanyMark";
 import { StudentAvatar } from "../Portal/Identity";
 import React from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -83,8 +84,8 @@ const StudentPredictionResults = () => {
         </div>
         <div className="p-8 bg-white border border-gray-100 rounded-2xl shadow-xl flex flex-col justify-center items-center text-center transform transition duration-300 hover:scale-[1.02]">
            <p className="text-gray-400 font-bold tracking-wider uppercase text-sm mb-3">Top Recommended Company</p>
-           <p className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-indigo-600">
-             {predictions.company || "None"}
+           <p className="text-3xl font-bold text-indigo-700">
+             <span className="company-label flex-wrap">{predictions.company && <CompanyMark name={predictions.company} size={44} />}{predictions.company || "None"}</span>
            </p>
         </div>
       </div>

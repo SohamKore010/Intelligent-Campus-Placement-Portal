@@ -1,3 +1,4 @@
+import { CompanyMark } from "../Portal/CompanyMark";
 import UniversityDirectory from "./UniversityDirectory";
 import React from "react";
 import { useNavigate } from "react-router-dom";
@@ -124,7 +125,7 @@ const StudentDashboard = () => {
                 <div className="p-6 bg-blue-50 rounded-lg border border-blue-100 flex flex-col justify-center items-center text-center shadow-inner">
                   <p className="text-sm font-semibold text-blue-800 mb-2 uppercase tracking-wider">Top Company Match</p>
                   <p className="text-3xl font-bold text-blue-600">
-                    {student.predictions.company || "None"}
+                    <span className="company-label">{student.predictions.company && <CompanyMark name={student.predictions.company} size={44} />}{student.predictions.company || "None"}</span>
                   </p>
                 </div>
               </div>

@@ -789,3 +789,58 @@ select {
     flex-wrap: wrap;
   }
 }
+
+.faculty-portrait,
+.recruiter-tile {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 80% 18%, #ddf4ff, transparent 56%),
+    linear-gradient(125deg, #eeebff, #f1f6ff);
+}
+.faculty-portrait {
+  padding: 22px;
+}
+.faculty-portrait .student-avatar {
+  border: 4px solid white;
+  box-shadow: 0 5px 18px #26367724;
+}
+.recruiter-tile {
+  margin-bottom: 16px;
+  padding: 22px;
+  background: #f5f7fc;
+  border-radius: 12px;
+}
+.company-mark,
+.company-mark > span {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.company-mark img,
+.company-mark > span {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.company-mark > span {
+  border-radius: 24%;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-weight: 800;
+}
+.company-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.portal-board .company-label {
+  flex-wrap: wrap;
+}
+.rank-label .company-label {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}

@@ -1,3 +1,4 @@
+import { FacultyAvatar } from "../../Portal/Identity";
 // FacultyCard.jsx
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,7 +7,6 @@ import Cookies from "js-cookie";
 import {
   Mail,
   Phone,
-  Users,
   History,
   Key,
   Power,
@@ -177,18 +177,16 @@ const FacultyCard = ({ faculty, universityId }) => {
   };
 
   return (
-    <div className="bg-gray-50 rounded-lg p-4 sm:p-6 h-[200px] w-full flex flex-col">
+    <div className="bg-gray-50 rounded-lg p-4 sm:p-6 min-h-[200px] w-full flex flex-col">
       <div className="flex flex-col h-full">
         <div className="flex flex-col sm:flex-row sm:items-start gap-4 flex-grow">
-          <div className="bg-indigo-100 rounded-full p-3 self-start flex-shrink-0">
-            <Users className="h-5 w-5 sm:h-6 sm:w-6 text-indigo-600" />
-          </div>
+          <FacultyAvatar faculty={faculty} size={60} />
           <div className="space-y-2 w-full min-w-0">
             <h4 className="text-base sm:text-lg font-medium text-gray-900 break-words">
               {faculty.name}
             </h4>
             <div className="space-y-2 text-sm">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center flex-wrap gap-1 sm:gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Mail className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">{faculty.email}</span>
@@ -202,7 +200,7 @@ const FacultyCard = ({ faculty, universityId }) => {
           </div>
         </div>
 
-        <div className="h-8 mt-auto">
+        <div className="pt-4 mt-auto">
           {hasAdminAccess && (
             <div className="flex flex-wrap gap-2">
               <button
