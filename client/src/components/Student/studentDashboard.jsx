@@ -328,7 +328,6 @@ const StudentDashboard = () => {
                 <div>
                   <p className="text-sm text-gray-500">Student records</p>
                   <p className="text-gray-700">{university.totalStudents.toLocaleString("en-IN")}</p>
-                  {university.demoCampus && <p className="text-xs text-slate-600">Includes simulated records</p>}
                 </div>
               </div>
             </div>

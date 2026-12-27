@@ -1,4 +1,4 @@
-import { campusLocation, campusWebsite, contactLabel, simulatedCount } from "../../Portal/recordLabels";
+import { campusLocation, campusWebsite, contactLabel } from "../../Portal/recordLabels";
 import { UniversityMark } from "../../Portal/Identity";
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -90,9 +90,6 @@ const UniversityInfo = ({ university, universityId, degreePrograms }) => {
           <h1 className="text-3xl font-bold text-gray-900">
             {university.name}
           </h1>
-          {university.demoImported > 0 && (
-            <p className="text-sm text-slate-600">Includes {simulatedCount(university.demoImported)}.</p>
-          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex items-center gap-3 text-gray-600">
               <MapPin className="h-4 w-4 text-indigo-600 flex-shrink-0" />

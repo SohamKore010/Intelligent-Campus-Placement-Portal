@@ -193,7 +193,7 @@ const StudentCard = ({ student, universityId }) => {
             <h4 className="text-sm font-medium text-gray-700 mb-2">Contact</h4>
             <div className="flex items-center space-x-2 text-sm text-gray-600">
               <Mail className="h-4 w-4 flex-shrink-0" />
-              <span className="truncate">
+              <span className="min-w-0 [overflow-wrap:anywhere]">
                 {contactLabel(collegeEmail)}
               </span>
             </div>

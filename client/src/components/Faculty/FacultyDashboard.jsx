@@ -1,4 +1,3 @@
-import { simulatedCount } from "../Portal/recordLabels.js";
 import React from "react";
 import { Welcome, UniversityMark } from "../Portal/Identity";
 import { PlacementTrend } from "../Portal/Charts";
@@ -90,9 +89,6 @@ const FacultyDashboard = () => {
     <div className="portal-board">
       <Welcome role="Faculty" title={getGreeting() + ", " + faculty.name} />
 
-      {data.samples > 0 && (
-        <p className="text-sm text-slate-600">Placement figures include {simulatedCount(data.samples)}.</p>
-      )}
       {/* University Profile Card */}
       <div className="bg-white rounded-lg shadow-lg overflow-hidden">
         <div className="p-6 flex flex-wrap gap-4 items-center justify-between">

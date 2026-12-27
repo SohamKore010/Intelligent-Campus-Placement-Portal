@@ -1,3 +1,4 @@
+const { directoryStudent, directoryPage, directorySearch } = require("../../services/studentDirectory");
 const { signStudentFiles } = require("../../services/storage");
 const jwt = require("jsonwebtoken");
 const University = require("../../models/University");
@@ -34,7 +35,7 @@ exports.completeUniversityData = async (req, res) => {
       .populate({
         path: "students",
         select:
-          "avatarId isSample personal.firstName personal.lastName personal.collegeEmail personal.phoneNumber academic.rollNumber academic.degreeProgram academic.branch academic.section academic.graduationYear auth.isDeactivated auth.loginHistory auth.status auth.isProfileComplete",
+          "avatarId isSample personal.firstName personal.lastName personal.collegeEmail personal.phoneNumber academic.collegeName academic.rollNumber academic.degreeProgram academic.branch academic.section academic.graduationYear auth.isDeactivated auth.loginHistory auth.status auth.isProfileComplete",
       })
       .lean();
 
@@ -46,6 +47,8 @@ exports.completeUniversityData = async (req, res) => {
       university.students = [];
       university.faculties = [];
       university.placement = [];
+    } else {
+      university.students = university.students.map(directoryStudent);
     }
     res.status(200).json({
       success: true,
@@ -346,9 +349,7 @@ exports.getAllStudents = async (req, res) => {
     if (year && /^\d{4}$/.test(year)) match["academic.graduationYear"] = Number(year);
     if (placement) match["placement.isPlaced"] = placement === "placed";
     if (typeof search === "string" && search.trim()) {
-      const text = { $concat: ["$personal.firstName", " ", "$personal.lastName", " ",
-        "$personal.collegeEmail", " ", { $ifNull: ["$academic.rollNumber", ""] }] };
-      match.$expr = { $gte: [{ $indexOfCP: [{ $toLower: text }, { $literal: search.trim().toLowerCase() }] }, 0] };
+      match.$expr = directorySearch(search);
     }
     const pageSize = 24;
     const page = Math.max(1, Math.min(100000, parseInt(req.query.page, 10) || 1));
@@ -356,8 +357,10 @@ exports.getAllStudents = async (req, res) => {
     const sorting = sort === "rollNumber" ? { "academic.rollNumber": order }
       : { "personal.lastName": order, "personal.firstName": order };
     const [students, count, graduationYears] = await Promise.all([
-      Student.find(match).select("avatarId isSample personal.firstName personal.lastName personal.collegeEmail academic placement")
-        .sort({ ...sorting, _id: 1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
+      directoryPage(Student, match, {
+        avatarId: 1, isSample: 1, "personal.firstName": 1, "personal.lastName": 1,
+        "personal.collegeEmail": 1, academic: 1, placement: 1,
+      }, sorting, (page - 1) * pageSize, pageSize),
       Student.countDocuments(match), years,
     ]);
     const labels = new Map(universities.map(u => [String(u.id), u.name]));
@@ -407,7 +410,7 @@ exports.getStudentData = async (req, res) => {
     }
 
     await signStudentFiles(student);
-    res.set("Cache-Control", "private, no-store").json({ student });
+    res.set("Cache-Control", "private, no-store").json({ student: directoryStudent(student) });
   } catch (error) {
     console.error(error.message);
     res.status(500).json({ message: "Server Error" });

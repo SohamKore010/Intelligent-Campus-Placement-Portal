@@ -1,3 +1,4 @@
+const { directoryStudent } = require("../../services/studentDirectory");
 const University = require("../../models/University");
 const { Student } = require("../../models/Student");
 const Faculty = require("../../models/Faculty");
@@ -146,6 +147,7 @@ exports.getCompanyDashboardData = async (req, res) => {
       .select({
         _id: 1,
         avatarId: 1,
+        isSample: 1,
         "personal.firstName": 1,
         "personal.lastName": 1,
         "academic.rollNumber": 1,
@@ -188,7 +190,7 @@ exports.getCompanyDashboardData = async (req, res) => {
         _id: student._id.toString(),
         avatarId: student.avatarId,
         name: `${student.personal.firstName} ${student.personal.lastName}`,
-        rollNumber: student.academic.rollNumber,
+        rollNumber: directoryStudent(student).academic.rollNumber,
         program: student.academic.degreeProgram,
         branch: student.academic.branch,
         section: student.academic.section,
@@ -361,6 +363,7 @@ exports.getEligibleStudents = async (req, res) => {
     const eligibleStudents = await Student.find(queryFilters)
       .select({
         avatarId: 1,
+        isSample: 1,
         "personal.firstName": 1,
         "personal.lastName": 1,
         "academic.rollNumber": 1,
@@ -374,7 +377,8 @@ exports.getEligibleStudents = async (req, res) => {
         "academic.rollNumber": 1,
       })
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(parseInt(limit))
+      .lean();
 
     // Get total count for pagination
     const totalCount = await Student.countDocuments(queryFilters);
@@ -382,7 +386,7 @@ exports.getEligibleStudents = async (req, res) => {
     return res.status(200).json({
       success: true,
       data: {
-        students: eligibleStudents,
+        students: eligibleStudents.map(directoryStudent),
         pagination: {
           total: totalCount,
           page: parseInt(page),

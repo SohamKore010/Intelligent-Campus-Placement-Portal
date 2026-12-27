@@ -1,4 +1,3 @@
-import { simulatedCount } from "../Portal/recordLabels.js";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import axios from "axios";
@@ -59,11 +58,6 @@ const AdminDashboard = () => {
     <div className="portal-board">
       <Welcome role="Admin" title={getGreeting() + ", " + data.data.name} />
 
-      {data.data.samples > 0 && (
-        <p className="text-sm text-slate-600">
-          Totals include {simulatedCount(data.data.samples)} without login access.
-        </p>
-      )}
       <div className="board-metrics admin-metrics">
         {Object.entries(insights).map(([key, value]) => (
           <div

@@ -1,4 +1,3 @@
-import { simulatedCount } from "../Portal/recordLabels.js";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
@@ -327,11 +326,6 @@ const FacultyAnalytics = () => {
         </div>
       </motion.div>
 
-      {analytics.samples > 0 && (
-        <p className="mb-4 text-sm text-slate-600">
-          This report includes {simulatedCount(analytics.samples)}.
-        </p>
-      )}
       {/* Filters */}
       <motion.div
         initial={{ y: 50, opacity: 0 }}

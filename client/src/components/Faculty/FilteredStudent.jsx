@@ -1,4 +1,4 @@
-import { assessmentLabel, contactLabel, simulatedCount } from "../Portal/recordLabels";
+import { assessmentLabel, contactLabel, exampleCount } from "../Portal/recordLabels";
 import { StudentAvatar } from "../Portal/Identity";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -377,14 +377,18 @@ const FilteredStudents = () => {
       // Create and style the worksheet
       const XLSX = await import("xlsx");
       const worksheet = XLSX.utils.json_to_sheet(excelData);
-      const columnWidths = activeColumns.map(() => ({ wch: 15 }));
+      const columnWidths = activeColumns.map(column => ({ wch: column.key === "collegeEmail" ? 64 : 15 }));
       worksheet["!cols"] = columnWidths;
 
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
       const samples = response.data.data.students.filter(student => student.isSample).length;
       if (samples > 0) {
-        const source = XLSX.utils.aoa_to_sheet([["This export includes " + simulatedCount(samples) + "."]]);
+        const source = XLSX.utils.aoa_to_sheet([
+          ["This export includes " + exampleCount(samples) + "."],
+          ["Email addresses on example records are for display only."],
+          ["Do not use them for outreach."],
+        ]);
         source["!cols"] = [{ wch: 65 }];
         XLSX.utils.book_append_sheet(workbook, source, "Data source");
       }
@@ -452,10 +456,6 @@ const FilteredStudents = () => {
             <dd className="mt-2 text-2xl font-bold tabular-nums text-indigo-800">{value}</dd>
           </div>)}
       </dl>
-      <p className="text-sm text-slate-600">
-        Mean scores cover assessed students. Placement totals count students with offers.
-        {localData.some(student => student.isSample) && " IDs beginning with “sample-” indicate simulated records."}
-      </p>
       {isError && <p role="alert" className="text-red-700">Unable to load students. Check your filters and try again.</p>}
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div className="flex flex-wrap gap-2">
@@ -588,7 +588,7 @@ const FilteredStudents = () => {
                       {activeColumns.map((column) => (
                         <td
                           key={column.key}
-                          className="p-3 text-sm text-gray-600"
+                          className={"p-3 text-sm text-gray-600" + (column.key === "collegeEmail" ? " min-w-52 [overflow-wrap:anywhere]" : "")}
                         >
                           {column.key === "fullName"
                             ? <span className="student-name"><StudentAvatar student={student} size={36} />{student.personal.firstName} {student.personal.lastName}</span>

@@ -97,7 +97,7 @@ const InfoField = ({ label, value, icon: Icon }) => (
     <Icon className="w-5 h-5 text-indigo-500" />
     <div>
       <span className="text-sm text-gray-500">{label}</span>
-      <p className="font-medium text-gray-800">{value}</p>
+      <p className="font-medium text-gray-800 [overflow-wrap:anywhere]">{value}</p>
     </div>
   </motion.div>
 );

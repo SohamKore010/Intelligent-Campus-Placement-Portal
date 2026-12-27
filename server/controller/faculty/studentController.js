@@ -1,3 +1,4 @@
+const { directoryStudent, directoryPage } = require("../../services/studentDirectory");
 const { ranges, featureFilters } = require("../../services/assessment");
 const Faculty = require("../../models/Faculty");
 const { Student } = require("../../models/Student");
@@ -95,12 +96,9 @@ exports.getFilteredData = async (req, res) => {
 
     // Execute query with pagination and get total count
     const [students, totalCount, summary] = await Promise.all([
-      Student.find(query)
-        .select(selection ? "avatarId " + selection : "-auth.password -auth.loginHistory")
-        .sort({ ...sortOptions, _id: 1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+      directoryPage(Student, query, selection
+        ? Object.fromEntries(["avatarId", "isSample", ...selection.split(" ")].map(key => [key, 1]))
+        : { "auth.password": 0, "auth.loginHistory": 0 }, sortOptions, skip, limit),
       Student.countDocuments(query),
       Student.aggregate([
         { $match: query },
@@ -229,13 +227,13 @@ exports.getStudentById = async (req, res) => {
     const student = await Student.findOne({ 
       _id: id,
       "academic.university": req.faculty.university
-    }).select("-auth.password -auth.loginHistory");
+    }).select("-auth.password -auth.loginHistory").lean();
     
     if (!student) {
       return res.status(404).json({ success: false, message: "Student not found" });
     }
     
-    res.status(200).json({ success: true, data: student });
+    res.status(200).json({ success: true, data: directoryStudent(student) });
   } catch (error) {
     console.error("Error fetching student:", error);
     res.status(500).json({ success: false, message: "Internal server error" });

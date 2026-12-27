@@ -17,12 +17,12 @@ export function campusWebsite(website) {
 }
 
 export function assessmentLabel(source) {
-  if (source === "demo") return "Simulated";
+  if (source === "demo") return "Reference";
   if (source === "student") return "Student";
   if (source === "faculty") return "Faculty";
   return "Unspecified";
 }
 
-export function simulatedCount(count) {
-  return count.toLocaleString("en-IN") + " simulated student " + (count === 1 ? "record" : "records");
+export function exampleCount(count) {
+  return count.toLocaleString("en-IN") + " example student " + (count === 1 ? "record" : "records");
 }
