@@ -96,7 +96,7 @@ exports.getFilteredData = async (req, res) => {
     // Execute query with pagination and get total count
     const [students, totalCount, summary] = await Promise.all([
       Student.find(query)
-        .select(selection || "-auth.password -auth.loginHistory")
+        .select(selection ? "avatarId " + selection : "-auth.password -auth.loginHistory")
         .sort({ ...sortOptions, _id: 1 })
         .skip(skip)
         .limit(limit)

@@ -22,6 +22,25 @@ for (const [area, Model, fields] of [
   ["faculty", Faculty, { name: "Campus Head", phoneNumber: "0000000001" }],
   ["student", Student, { firstName: "Campus", lastName: "Student", phoneNumber: "0000000002" }],
 ]) {
+  test(area + " can select or reset only their own gallery avatar", async t => {
+    const req = { [area]: { _id: "self" } };
+    const changes = t.mock.method(Model, "updateOne", async () => ({ matchedCount: 1 }));
+    for (const body of [undefined, {}, { avatarId: 4, id: "other" }, { avatarId: 3, role: "Admin" },
+      ...[-1, 74, 2.5, "0", false, [], { id: 1 }, "https://example.org/x"].map(avatarId => ({ avatarId }))]) {
+      const res = response();
+      await account.updateAvatar({ ...req, body }, res);
+      assert.equal(res.statusCode, 400);
+    }
+    assert.equal(changes.mock.callCount(), 0);
+    for (const avatarId of [0, 49, 50, 73, null]) {
+      const res = response();
+      await account.updateAvatar({ ...req, body: { avatarId } }, res);
+      assert.deepEqual(res.body, { avatarId });
+      const update = avatarId === null ? { $unset: { avatarId: 1 } } : { $set: { avatarId } };
+      assert.deepEqual(changes.mock.calls.at(-1).arguments, [{ _id: "self" }, update, { runValidators: true }]);
+    }
+  });
+
   test(area + " profile accepts only own editable fields", async t => {
     const req = { [area]: { _id: "self", role: area }, body: fields };
     const changes = t.mock.method(Model, "updateOne", async () => ({ matchedCount: 1 }));

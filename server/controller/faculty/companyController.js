@@ -145,6 +145,7 @@ exports.getCompanyDashboardData = async (req, res) => {
     })
       .select({
         _id: 1,
+        avatarId: 1,
         "personal.firstName": 1,
         "personal.lastName": 1,
         "academic.rollNumber": 1,
@@ -185,6 +186,7 @@ exports.getCompanyDashboardData = async (req, res) => {
 
       return {
         _id: student._id.toString(),
+        avatarId: student.avatarId,
         name: `${student.personal.firstName} ${student.personal.lastName}`,
         rollNumber: student.academic.rollNumber,
         program: student.academic.degreeProgram,
@@ -358,6 +360,7 @@ exports.getEligibleStudents = async (req, res) => {
     // Find eligible students with sorting and pagination
     const eligibleStudents = await Student.find(queryFilters)
       .select({
+        avatarId: 1,
         "personal.firstName": 1,
         "personal.lastName": 1,
         "academic.rollNumber": 1,

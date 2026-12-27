@@ -6,12 +6,12 @@ import { accountArea } from "../Account/accountArea";
 import { Settings, LogOut, User } from "lucide-react";
 import Cookies from "js-cookie";
 import { clearAuth } from "../../redux/authSlice";
-import { Brand, StudentAvatar, FacultyAvatar } from "../Portal/Identity";
+import { Brand, CurrentAvatar } from "../Portal/Identity";
 
 const Header = () => {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
-  const { role: accountRole, userId } = useSelector((state) => state.auth);
+  const { role: accountRole } = useSelector((state) => state.auth);
   const role = accountRole?.toLowerCase();
   const menu = useRef(null);
   const trigger = useRef(null);
@@ -55,13 +55,7 @@ const Header = () => {
             onClick={toggleProfile}
             className="rounded-full bg-indigo-50 text-indigo-700 hover:ring-2 hover:ring-indigo-300"
           >
-            {role === "student" ? (
-              <StudentAvatar student={{ id: userId }} size={40} />
-            ) : ["head", "coordinator"].includes(role) ? (
-              <FacultyAvatar faculty={{ id: userId, role }} size={40} />
-            ) : (
-              <User size={40} className="p-2" />
-            )}
+            <CurrentAvatar size={40} />
           </button>
           {isProfileOpen && <ProfileDropdown role={role} close={() => setIsProfileOpen(false)} />}
         </div>

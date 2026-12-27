@@ -7,7 +7,6 @@ import axios from "axios";
 import Cookies from "js-cookie";
 import { Welcome, UniversityMark } from "../Portal/Identity";
 import { MatchChart } from "../Portal/Charts";
-import { getUserId } from "../../utils/auth";
 import ErrorOverlay from "../Global/ErrorOverlay";
 import LoadingOverlay from "../Global/LoadingOverlay";
 import { BrainCircuit } from "lucide-react";
@@ -83,7 +82,7 @@ const StudentDashboard = () => {
 
   return (
     <div className="portal-board">
-      <Welcome role="Student" student={{id:getUserId()}} title={getGreeting() + ", " + student.name}
+      <Welcome role="Student" title={getGreeting() + ", " + student.name}
         subtitle={student.collegeName} />
       <UniversityDirectory />
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-indigo-100 bg-indigo-50 p-5">

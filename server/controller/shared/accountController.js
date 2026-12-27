@@ -17,8 +17,8 @@ function owner(req) {
 async function profile(req, res) {
   const { Model, id, role } = owner(req);
   const user = await Model.findById(id).select(Model === Student
-    ? "personal.firstName personal.lastName personal.collegeEmail personal.phoneNumber personal.photograph academic.university academic.collegeName academic.rollNumber academic.branch academic.degreeProgram academic.graduationYear auth.registeredAt auth.lastLogin"
-    : "name email phoneNumber university registerTimestamp loginTimestamps").lean();
+    ? "avatarId personal.firstName personal.lastName personal.collegeEmail personal.phoneNumber personal.photograph academic.university academic.collegeName academic.rollNumber academic.branch academic.degreeProgram academic.graduationYear auth.registeredAt auth.lastLogin"
+    : "avatarId name email phoneNumber university registerTimestamp loginTimestamps").lean();
   if (!user) return res.sendStatus(401);
 
   const campus = user.academic?.university || user.university;
@@ -34,7 +34,7 @@ async function profile(req, res) {
       }
     }
     return res.json({
-      id, role, name: personal.firstName + " " + personal.lastName,
+      id, role, avatarId: user.avatarId ?? null, name: personal.firstName + " " + personal.lastName,
       firstName: personal.firstName, lastName: personal.lastName,
       email: personal.collegeEmail, phoneNumber: personal.phoneNumber,
       photograph: personal.photograph?.startsWith("https://") ? personal.photograph : undefined,
@@ -45,7 +45,7 @@ async function profile(req, res) {
     });
   }
   res.json({
-    id, role, name: user.name, email: user.email, phoneNumber: user.phoneNumber,
+    id, role, avatarId: user.avatarId ?? null, name: user.name, email: user.email, phoneNumber: user.phoneNumber,
     university: university?.name, registered: user.registerTimestamp,
     lastLogin: user.loginTimestamps?.at(-1),
   });
@@ -76,6 +76,20 @@ async function updateProfile(req, res) {
   const result = await Model.updateOne({ _id: id }, { $set: changes }, { runValidators: true });
   if (!result.matchedCount) return res.sendStatus(401);
   return profile(req, res);
+}
+
+// 0–49 are the original illustrations, 50–73 the staff set. Null restores the default.
+async function updateAvatar(req, res) {
+  const { Model, id } = owner(req);
+  const avatarId = req.body?.avatarId;
+  if (!req.body || Object.keys(req.body).length !== 1 ||
+      (avatarId !== null && (!Number.isInteger(avatarId) || avatarId < 0 || avatarId > 73))) {
+    return res.status(400).json({ message: "Choose an avatar from the gallery." });
+  }
+  const change = avatarId === null ? { $unset: { avatarId: 1 } } : { $set: { avatarId } };
+  const result = await Model.updateOne({ _id: id }, change, { runValidators: true });
+  if (!result.matchedCount) return res.sendStatus(401);
+  res.json({ avatarId });
 }
 
 async function changePassword(req, res) {
@@ -113,4 +127,4 @@ async function changePassword(req, res) {
   res.json({ message: "Password changed. Sign in with your new password." });
 }
 
-module.exports = { profile, updateProfile, changePassword };
+module.exports = { profile, updateProfile, updateAvatar, changePassword };

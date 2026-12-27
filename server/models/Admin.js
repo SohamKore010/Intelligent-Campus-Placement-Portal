@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const adminSchema = new mongoose.Schema(
   {
     sessionVersion: Number,
+    avatarId: { type: Number, min: 0, max: 73, validate: Number.isInteger },
     _id: { type: mongoose.Schema.Types.ObjectId, auto: true },
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true },

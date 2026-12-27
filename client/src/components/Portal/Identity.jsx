@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { accountArea } from "../Account/accountArea";
+import { useAccount } from "../Account/useAccount";
+
 const marks = {
   "Savitribai Phule Pune University": "pune.jpg",
   BATU: "batu.png",
@@ -30,9 +33,13 @@ function Portrait({ person, photo, folder, count, size, offset = 0 }) {
   for (const ch of String(key)) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
   // Mix high bits for staff IDs while keeping existing student assignments intact.
   const seed = folder === "avatars" ? hash : hash ^ (hash >>> 16);
-  const index = offset + ((seed >>> 0) % count);
-  const usePhoto = photo && failed !== photo;
-  const hue = folder === "avatars" ? (index * 137) % 360 : (hash >>> 8) % 360;
+  const chosen = Number.isInteger(person.avatarId) && person.avatarId >= 0 && person.avatarId < 74;
+  const index = chosen ? person.avatarId : offset + ((seed >>> 0) % count);
+  const src = chosen
+    ? index < 50 ? "/avatars/" + index + ".svg" : "/faculty-avatars/" + (index - 50) + ".svg"
+    : "/" + folder + "/" + index + ".svg";
+  const usePhoto = !chosen && photo && failed !== photo;
+  const hue = chosen || folder === "avatars" ? (index * 137) % 360 : (hash >>> 8) % 360;
   return (
     <span
       className="student-avatar"
@@ -43,7 +50,7 @@ function Portrait({ person, photo, folder, count, size, offset = 0 }) {
       }}
     >
       <img
-        src={usePhoto ? photo : "/" + folder + "/" + index + ".svg"}
+        src={usePhoto ? photo : src}
         onError={usePhoto ? () => setFailed(photo) : undefined}
         alt=""
         loading="lazy"
@@ -57,7 +64,7 @@ export function StudentAvatar({ student, size = 44 }) {
   return (
     <Portrait
       person={student}
-      photo={student.personal?.photograph}
+      photo={student.personal?.photograph || student.photograph}
       folder="avatars"
       count={50}
       size={size}
@@ -91,6 +98,18 @@ export function AdminAvatar({ employee, size = 52 }) {
   );
 }
 
+export function AccountAvatar({ user, size }) {
+  const area = accountArea(user.role);
+  if (area === "admin") return <AdminAvatar employee={user} size={size} />;
+  if (area === "faculty") return <FacultyAvatar faculty={user} size={size} />;
+  return <StudentAvatar student={user} size={size} />;
+}
+
+export function CurrentAvatar({ size }) {
+  const { data, userId, role } = useAccount();
+  return <AccountAvatar user={data || { id: userId, role }} size={size} />;
+}
+
 export function Brand() {
   return (
     <div className="portal-brand">
@@ -102,11 +121,10 @@ export function Brand() {
   );
 }
 
-export function Welcome({ role, title, student, faculty, subtitle }) {
+export function Welcome({ role, title, subtitle }) {
   return (
     <section className="portal-welcome" data-role={role}>
-      {faculty && <FacultyAvatar faculty={faculty} size={74} />}
-      {student && <StudentAvatar student={student} size={74} />}
+      <CurrentAvatar size={74} />
       <div>
         <div className="portal-eyebrow">{role} dashboard</div>
         <h1>{title}</h1>

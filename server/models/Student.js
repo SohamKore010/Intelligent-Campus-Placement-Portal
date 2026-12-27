@@ -49,6 +49,7 @@ const predictionFields = {
 const studentSchema = new mongoose.Schema(
   {
     sessionVersion: Number,
+    avatarId: { type: Number, min: 0, max: 73, validate: Number.isInteger },
     isSample: { type: Boolean, immutable: true },
     personal: {
       firstName: { type: String, required: true, trim: true },

@@ -113,6 +113,7 @@ const StudentProfileForm = () => {
     mutationFn: updateStudentProfile,
     onSuccess: () => {
       cache.invalidateQueries({ queryKey: ["student"] });
+      cache.invalidateQueries({ queryKey: ["account", "student"] });
       dispatch(clearAllFiles());
       toast.success("Profile updated successfully");
       navigate("/student/dashboard");

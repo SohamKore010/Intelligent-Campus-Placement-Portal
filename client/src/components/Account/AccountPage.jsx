@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDispatch } from "react-redux";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,25 +23,10 @@ import Cookies from "js-cookie";
 import { toast } from "react-toastify";
 import { clearAuth } from "../../redux/authSlice";
 import ErrorOverlay from "../Global/ErrorOverlay";
-import { FacultyAvatar, StudentAvatar, UniversityMark } from "../Portal/Identity";
-import { accountArea } from "./accountArea";
+import { AccountAvatar, UniversityMark } from "../Portal/Identity";
+import { request, useAccount } from "./useAccount";
+import AvatarPicker from "./AvatarPicker";
 import { DisplayContext } from "./displayContext";
-
-async function request(area, token, path = "", body) {
-  const response = await fetch(import.meta.env.VITE_SERVER_API_URL + "/" + area + "/account" + path, {
-    method: body ? "PUT" : "GET",
-    headers: { Authorization: "Bearer " + token, ...(body && { "Content-Type": "application/json" }) },
-    body: body ? JSON.stringify(body) : undefined,
-    cache: "no-store",
-  });
-  const result = await response.json().catch(() => null);
-  if (!response.ok || !result) {
-    const error = new Error(result?.message || "Unable to reach your account. Please try again.");
-    error.status = response.status;
-    throw error;
-  }
-  return result;
-}
 
 function dateLabel(value, time = false) {
   if (!value) return "Unavailable";
@@ -313,27 +298,27 @@ function SettingsPanel({ user, updatePassword }) {
 }
 
 export default function AccountPage({ tab }) {
-  const { role, token, userId } = useSelector((state) => state.auth);
-  const area = accountArea(role);
+  const { data: user, area, key, token, isPending, error, refetch } = useAccount();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const cache = useQueryClient();
-  const key = ["account", area, userId];
-  const {
-    data: user,
-    isPending,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: key,
-    queryFn: () => request(area, token),
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
+
+  function refreshViews() {
+    cache.invalidateQueries({ predicate: query => query.queryKey[0] !== "account" });
+  }
+
+  async function saveAvatar(avatarId) {
+    const updated = await request(area, token, "/avatar", { avatarId });
+    await cache.cancelQueries({ queryKey: key });
+    cache.setQueryData(key, current => current && { ...current, ...updated });
+    refreshViews();
+    toast.success(avatarId === null ? "Default avatar restored" : "Avatar saved");
+  }
+
   async function save(fields) {
     const updated = await request(area, token, "/profile", fields);
     cache.setQueryData(key, updated);
-    cache.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "account" });
+    refreshViews();
   }
   async function updatePassword(passwords) {
     const result = await request(area, token, "/password", passwords);
@@ -364,28 +349,13 @@ export default function AccountPage({ tab }) {
       ) : (
         <>
           <header className="account-intro">
-            {area === "student" ? (
-              <StudentAvatar
-                student={{ id: user.id, personal: { photograph: user.photograph } }}
-                size={76}
-              />
-            ) : area === "faculty" ? (
-              <FacultyAvatar faculty={user} size={76} />
-            ) : (
-              <span className="admin-monogram">
-                {user.name
-                  .split(/\s+/)
-                  .slice(0, 2)
-                  .map((part) => part[0])
-                  .join("")
-                  .toUpperCase()}
-              </span>
-            )}
+            <AccountAvatar user={user} size={80} />
             <div>
               <span className="portal-eyebrow">{user.role}</span>
               <h1>{user.name}</h1>
               <p>{user.email}</p>
             </div>
+            {tab === "profile" && <AvatarPicker user={user} onSave={saveAvatar} />}
           </header>
           <nav aria-label="Account pages">
             <NavLink to={"/" + area + "/profile"}>

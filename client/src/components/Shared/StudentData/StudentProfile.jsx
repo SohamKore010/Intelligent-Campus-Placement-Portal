@@ -393,15 +393,7 @@ const StudentProfile = () => {
             whileHover={{ scale: 1.05 }}
             className="w-40 h-40 rounded-full overflow-hidden bg-indigo-100 flex items-center justify-center shadow-lg"
           >
-            {student.personal.photograph ? (
-              <img
-                src={student.personal.photograph || "/placeholder.svg"}
-                alt="Profile"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <StudentAvatar student={student} size={160} />
-            )}
+            <StudentAvatar student={student} size={160} />
           </motion.div>
           <div className="text-center md:text-left flex-1">
             <h1 className="text-4xl font-bold text-gray-800 mb-2">

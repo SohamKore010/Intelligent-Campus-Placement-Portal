@@ -34,7 +34,7 @@ exports.completeUniversityData = async (req, res) => {
       .populate({
         path: "students",
         select:
-          "isSample personal.firstName personal.lastName personal.collegeEmail personal.phoneNumber academic.rollNumber academic.degreeProgram academic.branch academic.section academic.graduationYear auth.isDeactivated auth.loginHistory auth.status auth.isProfileComplete",
+          "avatarId isSample personal.firstName personal.lastName personal.collegeEmail personal.phoneNumber academic.rollNumber academic.degreeProgram academic.branch academic.section academic.graduationYear auth.isDeactivated auth.loginHistory auth.status auth.isProfileComplete",
       })
       .lean();
 
@@ -356,13 +356,14 @@ exports.getAllStudents = async (req, res) => {
     const sorting = sort === "rollNumber" ? { "academic.rollNumber": order }
       : { "personal.lastName": order, "personal.firstName": order };
     const [students, count, graduationYears] = await Promise.all([
-      Student.find(match).select("isSample personal.firstName personal.lastName personal.collegeEmail academic placement")
+      Student.find(match).select("avatarId isSample personal.firstName personal.lastName personal.collegeEmail academic placement")
         .sort({ ...sorting, _id: 1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
       Student.countDocuments(match), years,
     ]);
     const labels = new Map(universities.map(u => [String(u.id), u.name]));
     const mapStudent = (student) => ({
       id: student._id,
+      avatarId: student.avatarId,
       isSample: Boolean(student.isSample),
       collegeName: student.academic.collegeName,
       name: `${student.personal.firstName} ${student.personal.lastName}`,

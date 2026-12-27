@@ -10,6 +10,7 @@ router.use((req, res, next) => {
 });
 
 router.get("/", asyncHandler(account.profile));
+router.put("/avatar", asyncHandler(account.updateAvatar));
 router.put("/profile", asyncHandler(account.updateProfile));
 router.put("/password", rateLimit({
   windowMs: 15 * 60 * 1000,
