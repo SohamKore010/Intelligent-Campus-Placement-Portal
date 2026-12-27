@@ -1,3 +1,4 @@
+import { contactLabel } from "../../Portal/recordLabels";
 import { CompanyMark } from "../../Portal/CompanyMark";
 import { StudentAvatar } from "../../Portal/Identity";
 import StudentPages from "../StudentPages";
@@ -457,6 +458,9 @@ const StudentList = () => {
       </div>
 
       <StudentPages page={page} pages={pages} onChange={setPage} disabled={isPlaceholderData} />
+      {students.some(student => student.isSample) && (
+        <p className="text-sm text-slate-600">IDs beginning with “sample-” identify simulated records without login access.</p>
+      )}
       {/* Students Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {students.map((student, index) => (
@@ -473,7 +477,6 @@ const StudentList = () => {
               <div className="ml-3 min-w-0 flex-1">
                 <h3 className="text-lg font-semibold text-gray-800 break-words">
                   {student?.name || "Not Specified by the User"}
-                  {student?.isSample && <span className="ml-2 text-xs font-medium text-indigo-700">Demo</span>}
                 </h3>
                 <p className="text-gray-600">
                   {student?.rollNumber || "Not Specified by the User"}
@@ -485,7 +488,7 @@ const StudentList = () => {
             <div className="mt-4 space-y-2">
               <p className="text-gray-600 break-words">
                 <span className="font-medium">Email:</span>{" "}
-                {student?.email || "Not Specified by the User"}
+                {contactLabel(student.email)}
               </p>
               {student?.collegeName && student.collegeName !== student.university && (
                 <p className="text-gray-600 break-words">Self-reported college · {student.collegeName}</p>

@@ -1,3 +1,4 @@
+import { assessmentLabel, contactLabel, simulatedCount } from "../Portal/recordLabels";
 import { StudentAvatar } from "../Portal/Identity";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -39,7 +40,7 @@ const defaultColumns = [
 ];
 
 const availableColumns = [
-  { key: "source", label: "Assessment by", path: "predictions.source" },
+  { key: "source", label: "Assessment source", path: "predictions.source" },
   { key: "avg_test_score", label: "Test average", path: "predictions.avg_test_score" },
   { key: "technical_score", label: "Technical", path: "predictions.technical_score" },
   { key: "aptitude_score", label: "Aptitude", path: "predictions.aptitude_score" },
@@ -286,6 +287,8 @@ const FilteredStudents = () => {
   }
 
   const getNestedValue = (obj, path) => {
+    if (path === "predictions.source") return assessmentLabel(obj.predictions?.source);
+    if (path === "personal.collegeEmail") return contactLabel(obj.personal?.collegeEmail);
     if (path === "fullName") {
       return `${obj.personal.firstName} ${obj.personal.lastName}`;
     }
@@ -379,6 +382,12 @@ const FilteredStudents = () => {
 
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
+      const samples = response.data.data.students.filter(student => student.isSample).length;
+      if (samples > 0) {
+        const source = XLSX.utils.aoa_to_sheet([["This export includes " + simulatedCount(samples) + "."]]);
+        source["!cols"] = [{ wch: 65 }];
+        XLSX.utils.book_append_sheet(workbook, source, "Data source");
+      }
 
       // Generate filename
       let filename = "Filtered Student Data";
@@ -443,7 +452,10 @@ const FilteredStudents = () => {
             <dd className="mt-2 text-2xl font-bold tabular-nums text-indigo-800">{value}</dd>
           </div>)}
       </dl>
-      <p className="text-sm text-slate-600">Scores average all assessed students in this selection. Placement counts use recorded outcomes.</p>
+      <p className="text-sm text-slate-600">
+        Mean scores cover assessed students. Placement totals count students with offers.
+        {localData.some(student => student.isSample) && " IDs beginning with “sample-” indicate simulated records."}
+      </p>
       {isError && <p role="alert" className="text-red-700">Unable to load students. Check your filters and try again.</p>}
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div className="flex flex-wrap gap-2">
@@ -695,7 +707,7 @@ const FilteredStudents = () => {
             {selectedStudentForPrediction?.predictions && !isPredictEditMode ? (
               <div className="flex flex-wrap gap-3">
               <button className="text-indigo-700 underline" onClick={() => navigate("/faculty/student/" + selectedStudentForPrediction._id + "/prediction")}>
-                View {selectedStudentForPrediction.predictions.source || "faculty"} analysis
+                View placement analysis
               </button>
               <button
                 onClick={() => setIsPredictEditMode(true)} 

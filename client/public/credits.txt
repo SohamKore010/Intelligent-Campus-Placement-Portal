@@ -1,6 +1,6 @@
 Intelligent Campus Placement Portal | Visual credits
 
-University marks identify the campuses in the demo. They belong to their respective institutions. The sample figures are not university reports or endorsements.
+University marks belong to their respective institutions. Placement figures are simulated for this academic project. Use of a logo does not imply endorsement.
 
 Savitribai Phule Pune University
 https://www.unipune.ac.in/uop_files/uop_logo.jpg
@@ -41,5 +41,5 @@ tcs | https://upload.wikimedia.org/wikipedia/en/b/b1/Tata_Consultancy_Services.s
 techmahindra | https://upload.wikimedia.org/wikipedia/commons/3/32/TM_Logo_Color_Pos_RGB.svg
 wipro | https://upload.wikimedia.org/wikipedia/commons/8/89/Wipro_new_logo.svg
 
-The twelve demo recruiters use original portal illustrations.
+The portal uses original illustrations for twelve simulated recruiters.
 Faculty illustrations use the same Avataaars attribution as student avatars.

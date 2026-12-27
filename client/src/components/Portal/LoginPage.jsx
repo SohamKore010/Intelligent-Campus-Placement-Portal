@@ -80,7 +80,7 @@ export default function LoginPage({ role, mutation }) {
                     <StudentAvatar student={{ id }} size={35} key={id} />
                   ))}
                 </span>
-                Explore demo analytics <ArrowDown size={16} />
+                Explore placement analytics <ArrowDown size={16} />
               </a>
             </div>
           </section>

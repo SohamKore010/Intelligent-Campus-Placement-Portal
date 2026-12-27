@@ -1,3 +1,4 @@
+import { assessmentLabel } from "../Portal/recordLabels";
 import { CompanyMark } from "../Portal/CompanyMark";
 import { StudentAvatar } from "../Portal/Identity";
 import React from "react";
@@ -72,7 +73,7 @@ const StudentPredictionResults = () => {
             <ArrowLeft className="w-5 h-5 mr-2" /> Back to Students
           </button>
           <h1 className="text-3xl font-bold text-gray-900">AI Prediction Results</h1>
-          <p className="student-name text-gray-500 mt-2 text-lg"><StudentAvatar student={student} size={46} />Placement estimate for {name} · {predictions.source || "Faculty"} assessment</p>
+          <p className="student-name text-gray-500 mt-2 text-lg"><StudentAvatar student={student} size={46} />Placement estimate for {name} · {assessmentLabel(predictions.source)} assessment</p>
         </div>
       </div>
 

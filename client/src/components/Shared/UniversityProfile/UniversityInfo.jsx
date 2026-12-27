@@ -1,3 +1,4 @@
+import { campusLocation, campusWebsite, contactLabel, simulatedCount } from "../../Portal/recordLabels";
 import { UniversityMark } from "../../Portal/Identity";
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -7,6 +8,7 @@ import Cookies from "js-cookie";
 import DegreePrograms from "./DegreePrograms";
 
 const UniversityInfo = ({ university, universityId, degreePrograms }) => {
+  const website = campusWebsite(university.website);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [programs, setPrograms] = useState(degreePrograms || []);
@@ -85,30 +87,32 @@ const UniversityInfo = ({ university, universityId, degreePrograms }) => {
           )}
         </div>
         <div className="w-full md:w-3/4 space-y-4">
-          {university.demoImported != null && <p className="text-sm font-semibold text-indigo-700">Demo campus · {university.demoImported.toLocaleString("en-IN")} sample students</p>}
           <h1 className="text-3xl font-bold text-gray-900">
             {university.name}
           </h1>
+          {university.demoImported > 0 && (
+            <p className="text-sm text-slate-600">Includes {simulatedCount(university.demoImported)}.</p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex items-center gap-3 text-gray-600">
               <MapPin className="h-4 w-4 text-indigo-600 flex-shrink-0" />
-              <span>{university.address}</span>
+              <span>{campusLocation(university.address)}</span>
             </div>
             <div className="flex items-center gap-3 text-gray-600">
               <Mail className="h-4 w-4 text-indigo-600 flex-shrink-0" />
-              <span>{university.email}</span>
+              <span>{contactLabel(university.email)}</span>
             </div>
-            <div className="flex items-center gap-3 text-gray-600">
+            {website && <div className="flex items-center gap-3 text-gray-600">
               <Globe className="h-4 w-4 text-indigo-600 flex-shrink-0" />
               <a
-                href={university.website}
+                href={website}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-indigo-600 hover:text-indigo-800"
               >
-                {university.website}
+                {website}
               </a>
-            </div>
+            </div>}
           </div>
         </div>
       </div>

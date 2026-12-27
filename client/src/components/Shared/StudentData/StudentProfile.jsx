@@ -1,3 +1,4 @@
+import { contactLabel } from "../../Portal/recordLabels";
 import { CompanyMark } from "../../Portal/CompanyMark";
 import { StudentAvatar } from "../../Portal/Identity";
 import React, { useState } from "react";
@@ -467,7 +468,7 @@ const StudentProfile = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <InfoField
               label="College Email"
-              value={student.personal.collegeEmail}
+              value={contactLabel(student.personal.collegeEmail)}
               icon={Mail}
             />
             <InfoField
@@ -477,7 +478,7 @@ const StudentProfile = () => {
             />
             <InfoField
               label="Phone Number"
-              value={student.personal.phoneNumber}
+              value={contactLabel(student.personal.phoneNumber)}
               icon={Phone}
             />
             <InfoField

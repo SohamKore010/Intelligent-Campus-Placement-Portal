@@ -1,3 +1,4 @@
+import { simulatedCount } from "../Portal/recordLabels.js";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
 import axios from "axios";
@@ -60,7 +61,7 @@ const AdminDashboard = () => {
 
       {data.data.samples > 0 && (
         <p className="text-sm text-slate-600">
-          Totals include {data.data.samples.toLocaleString("en-IN")} demo students across all universities. Sample records cannot sign in.
+          Totals include {simulatedCount(data.data.samples)} without login access.
         </p>
       )}
       <div className="board-metrics admin-metrics">

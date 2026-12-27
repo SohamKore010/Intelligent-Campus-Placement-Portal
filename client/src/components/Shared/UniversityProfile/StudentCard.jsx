@@ -1,3 +1,4 @@
+import { contactLabel } from "../../Portal/recordLabels";
 import { StudentAvatar } from "../../Portal/Identity";
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -175,12 +176,12 @@ const StudentCard = ({ student, universityId }) => {
           <div className="flex items-center">
             <span
               className={`px-2 py-1 text-xs rounded-full ${
-                isDeactivated
+                student.isSample ? "bg-slate-100 text-slate-700" : isDeactivated
                   ? "bg-red-100 text-red-800"
                   : "bg-green-100 text-green-800"
               }`}
             >
-              {student.isSample ? "Demo" : isDeactivated ? "Inactive" : "Active"}
+              {student.isSample ? "No login" : isDeactivated ? "Inactive" : "Active"}
             </span>
           </div>
         </div>
@@ -193,12 +194,12 @@ const StudentCard = ({ student, universityId }) => {
             <div className="flex items-center space-x-2 text-sm text-gray-600">
               <Mail className="h-4 w-4 flex-shrink-0" />
               <span className="truncate">
-                {collegeEmail || "No email available"}
+                {contactLabel(collegeEmail)}
               </span>
             </div>
             <div className="flex items-center space-x-2 text-sm text-gray-600">
               <Phone className="h-4 w-4 flex-shrink-0" />
-              <span>{phoneNumber || "No phone number"}</span>
+              <span>{contactLabel(phoneNumber)}</span>
             </div>
           </div>
 

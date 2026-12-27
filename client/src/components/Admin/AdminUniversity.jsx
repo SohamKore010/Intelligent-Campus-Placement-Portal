@@ -160,6 +160,9 @@ const AdminUniversity = () => {
           </div>
         </div>
       </div>
+      {filteredUniversities.some(campus => campus.demoImported > 0) && (
+        <p className="text-sm text-slate-600">Counts show simulated student records by university.</p>
+      )}
       {filteredUniversities.length !== 0 ? (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -431,7 +434,7 @@ const UniversityCard = ({ university, onViewProfile }) => {
               {university.name}
             </h2>
             {university.demoImported != null && (
-              <p className="mt-2 text-sm font-medium text-indigo-700">{university.demoImported.toLocaleString("en-IN")} demo students</p>
+              <p className="mt-2 text-sm font-medium text-indigo-700">{university.demoImported.toLocaleString("en-IN")} records</p>
             )}
           </div>
         </div>

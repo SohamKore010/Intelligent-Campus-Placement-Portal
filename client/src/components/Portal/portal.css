@@ -314,21 +314,12 @@ select {
   align-items: end;
   flex-wrap: wrap;
 }
-.insights-title h2 span,
 .portal-eyebrow {
   font:
     750 11px "DM Sans",
     sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.09em;
-}
-.insights-title h2 span {
-  display: inline-block;
-  vertical-align: middle;
-  padding: 5px 9px;
-  border-radius: 6px;
-  color: #136754;
-  background: #cff6e9;
 }
 .insights-title select {
   display: block;

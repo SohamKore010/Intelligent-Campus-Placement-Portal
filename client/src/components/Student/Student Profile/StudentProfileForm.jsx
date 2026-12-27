@@ -335,7 +335,7 @@ const StudentProfileForm = () => {
           </h1>
 
           <p className="mb-5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            Demo portal. Use sample files only. Never enter real ID numbers or upload personal documents.
+            Protect your privacy. Use example files only. Never enter real ID numbers or upload personal documents.
           </p>
           {!isUpdateMode && (
             <ProgressIndicator currentStep={currentStep} steps={steps} />

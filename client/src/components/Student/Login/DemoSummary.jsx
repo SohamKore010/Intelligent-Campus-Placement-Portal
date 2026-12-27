@@ -69,10 +69,8 @@ export default function DemoSummary() {
     <section id="placements" className="insights">
       <div className="insights-title">
         <div>
-          <h2>
-            Placement analytics <span>Demo</span>
-          </h2>
-          <p>Explore sample results by university and branch. Figures are for demonstration only.</p>
+          <h2>Placement analytics</h2>
+          <p>These simulated figures are for academic analysis and do not represent official university results.</p>
         </div>
         <label>
           Branch
@@ -90,7 +88,7 @@ export default function DemoSummary() {
         </p>
       ) : !rows.length ? (
         <button className="plot-link" onClick={() => refetch()}>
-          Reload demo statistics
+          Retry loading statistics
         </button>
       ) : (
         <>
@@ -133,7 +131,7 @@ export default function DemoSummary() {
             <section className="plot-card">
               <div className="plot-head">
                 <div>
-                  <h3>Compare demo universities</h3>
+                  <h3>Compare universities</h3>
                   <p>Choose a row to filter the dashboard.</p>
                 </div>
                 <div className="plot-switch" role="group" aria-label="Comparison metric">

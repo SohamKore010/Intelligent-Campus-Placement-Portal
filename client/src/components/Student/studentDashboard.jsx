@@ -1,3 +1,4 @@
+import { campusLocation, contactLabel } from "../Portal/recordLabels";
 import { CompanyMark } from "../Portal/CompanyMark";
 import UniversityDirectory from "./UniversityDirectory";
 import React from "react";
@@ -195,7 +196,7 @@ const StudentDashboard = () => {
             <UniversityMark name={university.name} fallback={university.logo} size={56} />
             <div>
               <h2 className="text-2xl font-bold text-gray-800">
-                {university.name}{university.demoCampus && " · Demo campus"}
+                {university.name}
               </h2>
             </div>
           </div>
@@ -222,7 +223,7 @@ const StudentDashboard = () => {
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">University Email</p>
-                  <p className="text-gray-700">{university.email}</p>
+                  <p className="text-gray-700">{contactLabel(university.email)}</p>
                 </div>
               </div>
 
@@ -309,7 +310,7 @@ const StudentDashboard = () => {
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">University Location</p>
-                  <p className="text-gray-700">{university.address}</p>
+                  <p className="text-gray-700">{campusLocation(university.address)}</p>
                 </div>
               </div>
 
@@ -325,8 +326,9 @@ const StudentDashboard = () => {
                   </svg>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-500">Total Students</p>
-                  <p className="text-gray-700">{university.totalStudents}</p>
+                  <p className="text-sm text-gray-500">Student records</p>
+                  <p className="text-gray-700">{university.totalStudents.toLocaleString("en-IN")}</p>
+                  {university.demoCampus && <p className="text-xs text-slate-600">Includes simulated records</p>}
                 </div>
               </div>
             </div>

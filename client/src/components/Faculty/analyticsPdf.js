@@ -1,3 +1,4 @@
+import { simulatedCount } from "../Portal/recordLabels.js";
 import { jsPDF } from "jspdf";
 
 // Draw the report directly so CSS color formats and viewport size cannot affect export.
@@ -17,7 +18,7 @@ export function createAnalyticsPdf({ samples, filters, totalStudents, totalPlace
     text("CAMPUS PLACEMENTS", 16, 16, 9, accent, true);
     text(title, 16, 29, 19, navy, true);
     pdf.setDrawColor("#cbd5e1").line(16, 278, 194, 278);
-    text(samples ? "Demo report   /   Includes " + samples + " demo students" : "Faculty analytics   /   Recorded offers only", 16, 286, 9, slate);
+    text(samples ? "Includes " + simulatedCount(samples) + "." : "Faculty analytics   /   Recorded offers only", 16, 286, 9, slate);
     text(pdf.getNumberOfPages(), 194, 286, 9, slate, false, "right");
     y = 42;
   }
