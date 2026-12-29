@@ -1,4 +1,4 @@
-import { assessmentLabel, contactLabel, exampleCount } from "../Portal/recordLabels";
+import { assessmentLabel, contactLabel } from "../Portal/recordLabels";
 import { StudentAvatar } from "../Portal/Identity";
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -382,17 +382,6 @@ const FilteredStudents = () => {
 
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
-      const samples = response.data.data.students.filter(student => student.isSample).length;
-      if (samples > 0) {
-        const source = XLSX.utils.aoa_to_sheet([
-          ["This export includes " + exampleCount(samples) + "."],
-          ["Email addresses on example records are for display only."],
-          ["Do not use them for outreach."],
-        ]);
-        source["!cols"] = [{ wch: 65 }];
-        XLSX.utils.book_append_sheet(workbook, source, "Data source");
-      }
-
       // Generate filename
       let filename = "Filtered Student Data";
       if (filters.degreeProgram) filename += `-${filters.degreeProgram}`;

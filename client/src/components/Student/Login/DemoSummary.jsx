@@ -1,4 +1,3 @@
-import DataInfo from "../../Portal/DataInfo";
 import UniversityDirectory from "../UniversityDirectory";
 import { createElement, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -71,7 +70,6 @@ export default function DemoSummary() {
       <div className="insights-title">
         <div className="flex flex-wrap items-center gap-x-3">
           <h2>Placement analytics</h2>
-          <DataInfo />
         </div>
         <label>
           Branch

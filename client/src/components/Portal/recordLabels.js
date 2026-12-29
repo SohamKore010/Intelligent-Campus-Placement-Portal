@@ -22,7 +22,3 @@ export function assessmentLabel(source) {
   if (source === "faculty") return "Faculty";
   return "Unspecified";
 }
-
-export function exampleCount(count) {
-  return count.toLocaleString("en-IN") + " example student " + (count === 1 ? "record" : "records");
-}
